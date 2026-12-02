@@ -10,3 +10,10 @@ kotlin {
         }
     }
 }
+
+// TrackingPlanTest reads the plan; declared, so a cached test result is reused only while the plan is unchanged.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.layout.projectDirectory.file("docs/analytics/tracking-plan.md"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("trackingPlan")
+}

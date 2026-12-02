@@ -73,11 +73,11 @@ class AnalyticsTest {
         val sink = RecordingSink()
         val unlinked = mutableListOf<Pair<String, Map<String, Any>>>()
         val analytics = Analytics(sink, AnalyticsConsent.Granted) { name, params -> unlinked += name to params }
-        val zero = assertNotNull(AnalyticsEvent.SearchZero.of("صبر جميل", "صبر جميل", SearchKind.Letters))
+        val zero = assertNotNull(AnalyticsEvent.SearchZero.of("صبر جميل", "صبر جميل", SearchKind.Smart))
         analytics.log(zero)
         analytics.log(AnalyticsEvent.SearchOptionsOpen())
         assertEquals(listOf("search_options_open"), sink.events)
-        assertEquals(listOf("search_zero" to mapOf<String, Any>("query" to "صبر جميل", "kind" to "letters")), unlinked)
+        assertEquals(listOf("search_zero" to mapOf<String, Any>("query" to "صبر جميل", "kind" to "smart")), unlinked)
         assertEquals(listOf("search_zero"), allEvents.filter { it.unlinked }.map { it.name })
     }
 
@@ -85,19 +85,17 @@ class AnalyticsTest {
     fun `nothing unlinked is recorded without consent`() {
         val unlinked = mutableListOf<String>()
         val analytics = Analytics(RecordingSink(), AnalyticsConsent.Denied) { name, _ -> unlinked += name }
-        analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Phrase)))
+        analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Smart)))
         assertEquals(emptyList(), unlinked)
     }
 
     @Test
     fun `zero-result words are sent only under the plan's conditions`() {
-        fun of(raw: String, normalised: String = raw, kind: SearchKind = SearchKind.Letters) =
+        fun of(raw: String, normalised: String = raw, kind: SearchKind = SearchKind.Smart) =
             AnalyticsEvent.SearchZero.of(raw, normalised, kind)
 
-        assertNull(of("صبر", kind = SearchKind.Root), "root")
-        assertNull(of("صبر", kind = SearchKind.Lemma), "lemma")
-        assertNull(of("صبر", kind = SearchKind.Exact), "exact")
-        assertNull(of("صبر", kind = SearchKind.Mixed), "mixed")
+        // Smart searches only (owner, 2026-12-02): not quoted, manual, reference or surah searches.
+        SearchKind.entries.filter { it != SearchKind.Smart }.forEach { assertNull(of("صبر", kind = it), it.code) }
         assertNull(of("رقمي ٠٥٩١٢٣", "رقمي"), "Arabic-Indic digits: nothing is sent, not even the rest")
         assertNull(of("رقمي 0591", "رقمي"), "Latin digits")
         assertNull(of("اسمي ali", "اسمي"), "Latin letters")
@@ -106,8 +104,8 @@ class AnalyticsTest {
         assertNull(of("ص".repeat(51)), "too long")
         assertNull(of("صبر!", "صبر!"), "not letters and spaces")
         assertEquals(
-            mapOf<String, Any>("query" to "صبر جميل", "kind" to "whole_word"),
-            of("  صَبْرٌ   جَمِيلٌ ", "  صبر   جميل ", SearchKind.WholeWord)?.params,
+            mapOf<String, Any>("query" to "صبر جميل", "kind" to "smart"),
+            of("  صَبْرٌ   جَمِيلٌ ", "  صبر   جميل ", SearchKind.Smart)?.params,
             "spaces are collapsed; the normalised form is what is sent",
         )
     }

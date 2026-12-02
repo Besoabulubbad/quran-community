@@ -1,7 +1,7 @@
 package app.qurancommunity.core.analytics
 
 /**
- * Every event the app may send: exactly the tracking plan v1 (docs/analytics/tracking-plan.md, ADR 0008, ADR 0020).
+ * Every event the app may send: exactly the tracking plan v2 (docs/analytics/tracking-plan.md, ADR 0008, ADR 0020).
  * Anything not here cannot be logged, because [Analytics.log] only takes these types. Values are counts, buckets, ids
  * of app content, or short codes; never text a person typed (except [SearchZero]), never verse text, never identity.
  *
@@ -43,28 +43,46 @@ sealed class AnalyticsEvent(
     class JourneyFinish : AnalyticsEvent("journey_finish")
 
     // Q7, Q17
+    /**
+     * A search that settled (tracking plan v2, "When a search is counted"). [how] carries the kind and only the
+     * parameters that kind may send: the step for smart and quoted searches, the sheet's options for manual ones.
+     */
     class Search(
-        kind: SearchKind,
+        how: SearchHow,
         results: ResultsBucket,
         terms: TermsBucket,
-        ops: Boolean,
         scoped: Boolean,
-        forms: Boolean,
+        typing: Boolean,
         from: SearchFrom,
     ) : AnalyticsEvent(
         "search",
         mapOf(
-            "kind" to kind.code,
+            "kind" to how.kind.code,
             "results_bucket" to results.code,
             "terms" to terms.code,
-            "ops" to yesNo(ops),
             "scoped" to yesNo(scoped),
-            "forms" to yesNo(forms),
+            "typing" to yesNo(typing),
             "from" to from.code,
-        ),
+        ) + how.params(),
     )
-    class SearchOpenResult(kind: SearchKind, rank: RankBucket) :
-        AnalyticsEvent("search_open_result", mapOf("kind" to kind.code, "rank" to rank.code))
+
+    class SearchOpenResult(kind: SearchKind, rank: RankBucket, step: SearchStepCode? = null) : AnalyticsEvent(
+        "search_open_result",
+        buildMap {
+            put("kind", kind.code)
+            put("rank", rank.code)
+            step?.let { put("step", it.code) }
+        },
+    ) {
+        init {
+            require(step != SearchStepCode.None) { "a result was opened, so something was found" }
+        }
+    }
+
+    class SearchStepChip(step: ChipStep, direction: ChipDirection, results: ResultsBucket) : AnalyticsEvent(
+        "search_step_chip",
+        mapOf("step" to step.code, "direction" to direction.code, "results_bucket" to results.code),
+    )
     class SearchOptionsOpen : AnalyticsEvent("search_options_open")
 
     /**
@@ -77,7 +95,9 @@ sealed class AnalyticsEvent(
         companion object {
             private const val MIN_LENGTH = 2
             private const val MAX_LENGTH = 50
-            private val allowedKinds = setOf(SearchKind.Letters, SearchKind.WholeWord, SearchKind.Phrase)
+
+            /** Smart searches only (owner, 2026-12-02); the caller has re-run the finished query on every step. */
+            private val allowedKinds = setOf(SearchKind.Smart)
 
             /**
              * [raw] is what the person typed, [normalised] the search's forgiving form of it. Returns null (send
@@ -173,9 +193,14 @@ sealed class AnalyticsEvent(
     class WidgetOpen(widget: Widget, link: WidgetLink) :
         AnalyticsEvent("widget_open", mapOf("widget" to widget.code, "link" to link.code))
 
-    // Q23
-    class SpellingFormOpen(rank: RankBucket, formCount: FormCountBucket) :
-        AnalyticsEvent("spelling_form_open", mapOf("rank" to rank.code, "form_count" to formCount.code))
+    // Q28
+    class VersePickerAdd(count: CountBucket, via: PickerVia, range: Boolean) :
+        AnalyticsEvent("verse_picker_add", mapOf("count" to count.code, "via" to via.code, "range" to yesNo(range)))
+
+    // Q29: no show_id on either (owner, 2026-12-02).
+    class LiveRoomOpen(from: LiveFrom) : AnalyticsEvent("live_room_open", mapOf("from" to from.code))
+    class LiveCommentSend(withVerse: Boolean) :
+        AnalyticsEvent("live_comment_send", mapOf("with_verse" to yesNo(withVerse)))
 
     // Q24
     class ModeratorMessageSend(kind: ModeratorMessageKind, withVerse: Boolean) :
@@ -210,4 +235,26 @@ private const val MAX_POSITION = 9
 private fun position(value: Int): Int {
     require(value in 1..MAX_POSITION) { "position $value is outside 1–$MAX_POSITION" }
     return value
+}
+
+/** How a search was asked, with exactly the parameters each kind may send (tracking plan v2). */
+sealed class SearchHow(val kind: SearchKind) {
+    data object Reference : SearchHow(SearchKind.Reference)
+    data object Surah : SearchHow(SearchKind.Surah)
+    data class Smart(val step: SearchStepCode) : SearchHow(SearchKind.Smart)
+    data class Quoted(val step: SearchStepCode) : SearchHow(SearchKind.Quoted)
+    data class Manual(val match: MatchCode, val forms: FormsCode, val exclude: Boolean, val ops: Boolean) :
+        SearchHow(SearchKind.Manual)
+
+    internal fun params(): Map<String, String> = when (this) {
+        Reference, Surah -> emptyMap()
+        is Smart -> mapOf("step" to step.code)
+        is Quoted -> mapOf("step" to step.code)
+        is Manual -> mapOf(
+            "match" to match.code,
+            "forms" to forms.code,
+            "exclude" to (if (exclude) "yes" else "no"),
+            "ops" to (if (ops) "yes" else "no"),
+        )
+    }
 }
