@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  * Every reference form of docs/specs/search-rules.md §8, for every ayah, page, juz, hizb and surah, and the places
  * just outside them. Surah names and ayah counts come from Tanzil's quran-data.js, not from the engine.
  */
-class ReferenceExhaustiveTest : PlatformTest() {
+class ReferenceProof : PlatformTest() {
 
     private val engine by lazy {
         val dispatchers = DefaultDispatcherProvider()

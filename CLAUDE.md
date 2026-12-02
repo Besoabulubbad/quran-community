@@ -14,6 +14,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 
 ## Non-negotiable rules
 
+- **Search is proven, not sampled.** Any change to the search, `docs/specs/search-rules.md`, the Quran sources or the database build runs the whole-Quran proofs locally (`-PsearchProof=true`) with 0 problems, and the PR says so. They do not run on GitHub (owner, 2026-12-02).
 - **Quran text only from the verse data.** Never type, paraphrase or truncate a verse. A quote appears only with its full verse. Every quote and highlight is placed by its word range and checked by a build-time test; a broken quote fails the build.
 - **The Quran is the only source.** No hadith, tafsir, or people cited as authorities. Three labelled levels: the text, «من اللغة», «تأمّل» (DESIGN §1).
 - **Tokens by name only.** No raw `dp`/`sp`, `Color(0x…)`, `TextStyle(` or durations outside `core:designsystem`. A value missing from `design/tokens.json` is a question for the designer, never an invented token.
@@ -31,7 +32,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ./gradlew detekt                                      # static analysis
 ./gradlew :app:shared:linkDebugFrameworkIosSimulatorArm64   # iOS framework (needs Xcode)
 ./gradlew check buildHealth                           # what CI runs on every PR (.github/workflows/pr.yml)
-./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs: run them when you change the search
+./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs (not run on GitHub)
 ```
 
 Convention plugins live in `build-logic/` (`qurancommunity.*`); versions in `gradle/libs.versions.toml`.

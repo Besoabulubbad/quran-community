@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  * sampled word pairs and triples, every full ayah, and random advanced queries with joins and scopes. Any difference
  * in the ayahs, their order or a single highlighted word fails, with the query and the ayah named.
  */
-class SearchDifferentialTest : PlatformTest() {
+class LegacySearchProof : PlatformTest() {
 
     private val sources = QuranSources.instance
     private val oracle = SearchOracle(sources)
