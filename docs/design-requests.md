@@ -79,3 +79,5 @@ Found while building the basic components of DESIGN-SYSTEM §6. Each uses a stan
 4. **AyahSheet tiles are 56 high**, but no token says 56 for a tile; the code uses `size.settingsRowMin` (56). With large text the five tiles wrap to a second row rather than break a word (checked at 200 %).
 5. **The sheet's grab handle** is `grab` (36) wide; its height is not given. The code uses `space.4`.
 6. **RuleBox's start line is 3 dp**; the only 3 dp token is `size.progress`, which the code uses.
+7. **MiniPlayer, repeat-surah colour.** The design draws it as `repeat` in `accent` on `inverse`. That contrast is 1.9:1 (light) and 1.7:1 (dark), below the 3:1 an icon needs. The code uses `accentSoft` (8.1 and 7.0). Which colour should it be?
+8. **MiniPlayer with large text.** When the whole title doesn't fit beside the controls (for example 130 % on 320 dp), the code puts the title on its own line above the controls instead of cutting it to «البق…». Is that the layout you want?

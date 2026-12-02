@@ -27,14 +27,17 @@ FILLED = ["bookmark-check"]
 
 # Lucide name → drawable name (ic_<name> with underscores). One icon per meaning; DESIGN §7 plus the v5 screens.
 ICONS = [
-    "chevron-right", "chevron-left", "chevron-down", "chevron-up", "x", "search", "settings", "bell", "user-round",
+    "chevron-left", "chevron-down", "chevron-up", "x", "search", "settings", "bell", "user-round",
     "book-open", "wheat", "scale", "book-open-text", "door-open", "users-round", "bookmark", "bookmark-check", "list",
     "play", "pause", "list-start", "share-2", "copy", "volume-2", "skip-forward", "skip-back", "repeat-1", "mic",
     "radio", "quote", "message-circle-question", "lightbulb", "sunrise", "sunset", "compass", "external-link",
-    "download", "wifi-off", "check", "circle-check", "clock", "ellipsis-vertical", "flag", "heart", "message-circle",
+    "download", "wifi-off", "check", "circle-check", "clock", "flag", "heart", "message-circle",
     "grip-vertical", "pencil", "trash-2", "plus", "minus", "maximize", "minimize", "moon", "sun", "monitor", "map-pin",
     "refresh-cw", "circle-alert", "info", "log-out", "timer", "gauge", "sparkles", "circle-x", "send", "image",
     "search-x",
+    # Design v8 (ICONS.md): back, the settings tab, search options, repeat states, rows, community, settings.
+    "arrow-right", "circle-user", "sliders-horizontal", "repeat", "folder", "bell-ring", "video", "shield-check",
+    "ellipsis", "sun-moon",
 ]
 
 

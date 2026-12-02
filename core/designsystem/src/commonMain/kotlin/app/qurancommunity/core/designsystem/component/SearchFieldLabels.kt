@@ -89,6 +89,6 @@ fun SearchField(
             )
         }
         if (value.isNotEmpty()) IconButton(AppIcon.Close, labels.clear, { onValueChange("") }, tint = colors.iconQuiet)
-        if (onOptions != null && labels.options != null) IconButton(AppIcon.Settings, labels.options, onOptions)
+        if (onOptions != null && labels.options != null) IconButton(AppIcon.SearchOptions, labels.options, onOptions)
     }
 }
