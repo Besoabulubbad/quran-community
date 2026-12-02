@@ -40,6 +40,13 @@ class AdvancedSearchTest : PlatformTest() {
         assertEquals(34 to 19, count(phrase("رب العالمين")))
     }
 
+    /** Found by the differential suite: QUL writes this lemma as two words, and it could never be found. */
+    @Test
+    fun a_lemma_written_as_two_words_is_found() = runAppTest {
+        val found = run(SearchTerm("بعد ما", TermMode.Lemma)).groups.flatMap { it.ayahs }.map { it.key }
+        assertEquals(listOf(AyahKey(2, 181), AyahKey(8, 6), AyahKey(13, 37)), found)
+    }
+
     @Test
     fun terms_join_from_top_to_bottom() = runAppTest {
         assertEquals(2 to 1, count(letters("الصبر"), letters("الصلاة", Join.And)))

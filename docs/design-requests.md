@@ -59,3 +59,11 @@ v7 is adopted as the UI. Where its files say otherwise on these points, the owne
 7. **Live comments** are instant and moderated during the live (owner): signed-in only, slow mode, delete, mute 10 min, hide on reports.
 8. **Collections** stay on the device without sign-in (ADR 0012), although they now sit under «حسابي». D1 must show مجموعاتي to signed-out people too.
 9. **Starting roles** are عضو، مراجع، مشرف، مدير، المالك (ADR 0006); H10's «مشرف أول» is an example of a new role.
+
+## 8. Search rules decided for SEARCH-ENGINE.md (2026-12-02, `docs/specs/search-rules.md`)
+
+The spec's examples were produced by different rules (no single rule gives «عباد» 12, «الصابرين» 14 and «الصبر والصلاة» 2 together), so the rules are now written down exactly and tested on the whole Quran. Please align SEARCH-ENGINE.md, C5 and C6:
+
+1. **Step 1, «كما كتبتها» (owner):** the typed word, with only attached و ف ب ك ل س in front (not the same letter twice; ل + ال written لل). No endings. So «الصابرين» = **15 ayahs** (adds للصابرين 16:126) and «عباد» = **15 ayahs** (adds وعباد 25:63; «للعباد» is ل + ال, not found as typed).
+2. **The small alif is optional, not ا.** The simple text writes it in 3,330 places that people type without an alif («على» 428, «ذلك» 280, «هذا» 190, «الرحمن» 157). Turning it into ا (SEARCH-ENGINE §2.2) would make them unfindable as typed. Both «هذا» and «هاذا» find the word.
+3. **Step 2 affixes:** the accusative alif (صبرا) is accepted as an ending, as the spec's own example needs. صبروا and فاصبر are not affix forms of صبر (the spec's «adds 13:22, 31:17» needs the root step).

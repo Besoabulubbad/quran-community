@@ -80,7 +80,7 @@ internal class QuranTextIndex(
                 quarter = quarter,
                 meccan = meccan.getValue(key.surah),
                 roots = words.map { it.letters?.let(::rootForm) },
-                lemmas = words.map { it.clean?.let(QuranText::searchForm) },
+                lemmas = words.map { it.clean?.let(::lemmaForm) },
                 groups = MushafAlignment.groups(key, tokens),
                 shapes = words.map { it.stem_text ?: it.text },
                 shapeKeys = words.map { QuranText.skeleton(it.stem_text ?: it.text) },
@@ -88,6 +88,9 @@ internal class QuranTextIndex(
         }
     }
 }
+
+/** A lemma for comparison, without spaces as the query is joined: QUL writes a few lemmas as two words («بعد ما»). */
+private fun lemmaForm(clean: String): String = QuranText.searchForm(clean).filterNot(Char::isWhitespace)
 
 internal fun AyahKey.isBefore(other: AyahKey): Boolean =
     surah < other.surah || (surah == other.surah && ayah < other.ayah)
