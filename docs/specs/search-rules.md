@@ -20,7 +20,16 @@ Where SEARCH-ENGINE.md is silent or contradicts itself, this file decides. Each 
 2. أ إ آ ٱ become ا. ى and ئ become ي. ة becomes ه. ؤ becomes و. A standalone ء is removed.
 3. Spaces are collapsed; Arabic-Indic and Latin digits are treated as the same.
 
-**The small alif is optional (decided here).** SEARCH-ENGINE §2 turns it into ا. But the simple text writes it in 3,330 places that people type without an alif: «على» (428), «ذلك» (280), «هذا» (190), «الرحمن» (157), «أولئك» (133), «لكن» (112), «إله» (73). Turning it into ا would make all of those unfindable as typed. So each text word has **variants**: one with every small alif removed, and one with each small alif read as ا (every combination, for at most 3 small alifs in a word). A typed word matches the text word if it matches any variant. So «هذا» and «هاذا», and «السموات» and «السماوات», both find the word.
+**Every drawing of a word finds it (owner, 2026-12-02).** The Mushaf draws many words differently from ordinary spelling: الصلوة / الصلاة, الحيوة / الحياة, اليل / الليل, إسرءيل / إسرائيل, إبرهم / إبراهيم, الربوا / الربا, رحمت / رحمة. The engine does not keep a list of these; it takes every drawing from the texts it ships, word by word, and a typed word matches if it matches **any** drawing:
+- the Tanzil simple word;
+- the Mushaf's word (Digital Khatt, the printed page's text), when that Mushaf word is this one content word (a Mushaf word that joins two content words, such as «يا» with the next word, is found through the simple words);
+- **the open taa (owner, 2026-12-02):** the Mushaf writes a closed list of nouns with ت where ordinary spelling has ة, and both texts keep it (رحمت الله، امرأت العزيز). This cannot be told from plurals (صلوٰت) or verb endings (أنزلت، لعنت) by letters, so the Uthmani list is written down: رحمت، نعمت، امرأت، سنت، لعنت، معصيت، كلمت، بقيت، قرت، فطرت، شجرت، جنت، ابنت، مرضات، غيابت، بينت. A word that is one of these, with attached letters in front, is also spelled with ة, **only when its lemma is that noun, or the word has no lemma in QUL's data** (مرضات at 4:114 and 66:1): so the verb «لَعَنَتْ» (7:38), whose lemma is لَعَنَ, is not touched. This gives **52 places**, pinned by a test.
+
+QUL's «imlaei» word-by-word text was checked as a third drawing (2026-12-02): it agrees with the simple text on 77,059 of 77,432 words and keeps the open taa too, so it adds nothing and is not shipped.
+
+On today's text, the Mushaf drawing alone adds 1,378 words whose drawings share no spelling with the simple text (530 distinct pairs). Every drawing of every word must find that word (tested on the whole Quran).
+
+**The small alif is optional (decided here).** SEARCH-ENGINE §2 turns it into ا. But the simple text writes it in 3,330 places that people type without an alif: «على» (428), «ذلك» (280), «هذا» (190), «الرحمن» (157), «أولئك» (133), «لكن» (112), «إله» (73). Turning it into ا would make all of those unfindable as typed. So each text word has **variants**: one with the small alif removed, and one with it read as ا in its place (the text has at most one small alif per word, so at most two variants). A typed word matches the text word if it matches any variant. So «هذا» and «هاذا», and «السموات» and «السماوات», both find the word.
 
 ## 3. Words in the query
 
@@ -28,6 +37,7 @@ Where SEARCH-ENGINE.md is silent or contradicts itself, this file decides. Each 
 - **At most 10 words are used.** The result says when words were dropped.
 - A query wrapped in «…» or "…" is **quoted**: step 1 only, never widened.
 - A query that is a reference (§8) opens that place instead.
+- **An empty query finds nothing.** A one-letter query is searched like any other, so the openings ص (38:1), ق (50:1) and ن (68:1) are found as written. Live results while typing start from the second letter; that is the screen's rule (C4), not the engine's.
 
 ## 4. How one typed word matches one text word
 
@@ -36,6 +46,7 @@ Let `q` be a typed word and `t` a text word, both normalised (`t` through its va
 - **W1, as written (step 1; owner, 2026-12-02).** `t` = p + `q`, where p is 0, 1 or 2 different letters from P (never the same letter twice, so «لل» is not a prefix). When `q` starts with ال and p ends with ل, `t` may also be p + ل + (`q` without ال); this is how ل + ال is written (للصابرين). So «عباد» does not find «للعباد» (ل + ال + عباد: the article was not typed).
   - Examples: «الصابرين» matches الصابرين، والصابرين، للصابرين، فالصابرين.
   - No endings, and no letters inside.
+  - **A one-letter typed word matches only itself** (no letters in front): «ق» finds the opening of ق (50:1), not «فوق».
 - **W2, with affixes (step 2).** Let `b` be `q` with a leading ال or لل removed, if at least 2 letters remain; otherwise `b` = `q`. Then `t` = p + a + `b` + s, where:
   - p is 0–2 different letters from P, as in W1;
   - a is nothing, ال, or لل;
@@ -67,8 +78,7 @@ For a query of words `q1…qn` (n ≥ 1):
 - **Partial last word (live typing):** while the reader is still typing, the last word also matches any text word that *starts with* it (after the W2 prefixes and article). This applies at step 2 and above; step 1 stays exact.
 - **The result reports:**
   - the step used and its ayahs;
-  - the ayah count at that step and at the step before it (for the chip);
-  - whether a wider step exists (step 4 has none, unless the query is not quoted);
+  - the ayah count at **every** step 1–4, whichever step was used, so the chips can show the step used, the narrower and the wider one (a quoted query reports step 1 only);
   - the corrected words (step 5);
   - the words dropped by the 10-word limit.
 - **Places:** for one-word queries, the number of highlighted words.
@@ -81,7 +91,7 @@ For a query of words `q1…qn` (n ≥ 1):
 | الكلمات | العبارة كما هي / كل الكلمات / أي كلمة | phrase = step 1's adjacency; all = every word in the ayah; any = at least one |
 | صيغ الكلمة | كما كتبتها / كل الصيغ / الجذر | W1 for a phrase or W2 otherwise / W3 / W4. A phrase with all forms or root uses W3 or W4 per word, still adjacent |
 | أين | كل القرآن / سورة / جزء / حزب / من آية إلى آية | a filter on the ayahs; the result equals the whole-Quran result filtered to it |
-| استبعد | words | an ayah is dropped if any excluded word matches one of its words, by the same forms rule |
+| استبعد | words | an ayah is dropped if any excluded word matches one of its words: by W2 (as typed), W3 or W4 per the forms option, or exactly when «طابق التشكيل» is on. Exclusions never highlight |
 | طابق التشكيل | on / off | each typed word must equal a text word letter for letter **and mark for mark** (after tatweel and pause marks are removed, marks compared in canonical order); no affixes, no forms |
 
 There is no widening in manual mode.
@@ -100,13 +110,17 @@ All accepted forms, with Arabic-Indic or Latin digits, and with «:», «：» o
 |---|---|
 | `2:219`, `٢:٢١٩` | البقرة ٢١٩ |
 | `البقرة ٢١٩`, `سورة البقرة ٢١٩`, `بقرة ٢١٩` | البقرة ٢١٩ |
-| `البقرة ٢١٩–٢٢٠` (also `-`) | the range |
+| `البقرة ٢١٩–٢٢٠`, `2:219-220` (– or -) | the range |
 | `ص ٥٦٢`, `صفحة ٥٦٢` | page 562 (1–604) |
 | `الجزء ٢٩`, `جزء ٢٩` | juz 29 (1–30) |
 | `الحزب ٥٧`, `حزب ٥٧` | hizb 57 (1–60) |
 | a surah's name alone, with or without «سورة» and «ال» | that surah first, then any verse matches |
 
-A reference that points nowhere (2:300, page 700, juz 31) is not a reference; the text is searched as words.
+A reference that points nowhere (2:300, page 700, juz 31, a range that ends before it starts) is not a reference; the text is searched as words.
+
+**«ص» followed by a number is a page (decided here):** «ص ٥» is page 5, not سورة ص ayah 5, which is typed «سورة ص ٥». «ص» alone is the surah.
+
+The page, juz, hizb and surah words come from the app's strings (the parser carries no copy).
 
 ## 9. Golden numbers
 
@@ -118,8 +132,11 @@ Computed on the shipped text under these rules. Small results list their ayahs. 
 | يا أيها الناس | step 1: 20 ayahs in 9 surahs |
 | الصابرين | step 1: 15 ayahs: 2:153, 2:155, 2:177, 2:249, 3:17, 3:142, 3:146, 8:46, 8:66, 16:126 (للصابرين), 21:85, 22:35, 33:35, 37:102, 47:31 |
 | عباد | step 1: 15 ayahs: 7:194, 21:26, 25:63 (وعباد), 37:40, 37:74, 37:128, 37:160, 37:169, 39:10, 39:16, 39:17, 43:19, 43:68, 44:18, 76:6 |
-| الصبر والصلاة | step 1: 2 ayahs, 2:45 and 2:153 |
-| انهار جنه | step 1: 0, then step 2: 6 ayahs (2:266, 7:43, 13:35, 17:91, 29:58, 47:15) |
+| الصبر والصلاة | step 1: 2 ayahs, 2:45 and 2:153; counts by step 2 / 2 / 4 / 7 |
+| انهار جنه | step 1: 0, then step 2: 6 ayahs (2:266, 7:43, 13:35, 17:91, 29:58, 47:15); counts by step 0 / 6 / 42 / 42 (the design's 42) |
+| عباد | counts by step 15 / 96 / 242 / 251 |
+| رحمة | step 1: 73 ayahs, including the open taa (7:56, 11:73…); counts by step 73 / 79 / 140 / 313 |
+| ق | step 1: 50:1 only |
 | ٢:٢١٩ | opens البقرة ٢١٩ |
 
-The step-3 and step-4 numbers for «انهار جنه» (the design says 42 in 28 surahs) are filled in from the oracle when steps 3 and 4 are built (PR 2), and recorded here.
+Engine and oracle agree on every count above; the golden test pins them on Android and iOS.
