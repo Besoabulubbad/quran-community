@@ -76,3 +76,6 @@ Found while building the basic components of DESIGN-SYSTEM §6. Each uses a stan
 1. **Spoken labels.** Icon buttons, the clear button, the switch states, back: TalkBack and VoiceOver need words («رجوع», «امسح», «مفعّل» / «متوقف», «المزيد»…). COPY.md has none. Today the components take them from each screen; please add the standard ones to COPY.md.
 2. **The press overlay.** §6 says pressed is a `surfaceSunk` overlay but not how strong. The code uses 60% `surfaceSunk` over the component. Please give the opacity (or a token).
 3. **The search field's active border** is 1.5 in §6, but the tokens have only `border.hairline` (1) and `border.focus` (2). The code uses `border.focus`. Please add `border.active: 1.5` or confirm 2.
+4. **AyahSheet tiles are 56 high**, but no token says 56 for a tile; the code uses `size.settingsRowMin` (56). With large text the five tiles wrap to a second row rather than break a word (checked at 200 %).
+5. **The sheet's grab handle** is `grab` (36) wide; its height is not given. The code uses `space.4`.
+6. **RuleBox's start line is 3 dp**; the only 3 dp token is `size.progress`, which the code uses.
