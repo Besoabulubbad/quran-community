@@ -31,6 +31,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ./gradlew detekt                                      # static analysis
 ./gradlew :app:shared:linkDebugFrameworkIosSimulatorArm64   # iOS framework (needs Xcode)
 ./gradlew check buildHealth                           # what CI runs on every PR (.github/workflows/pr.yml)
+./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs: run them when you change the search
 ```
 
 Convention plugins live in `build-logic/` (`qurancommunity.*`); versions in `gradle/libs.versions.toml`.

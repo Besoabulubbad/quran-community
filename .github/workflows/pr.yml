@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the PR's merge commit and its base, to see which files the PR changes
 
       # The free runner has ~14 GB free; drop preinstalled toolchains this project never uses.
       - name: Free disk space
@@ -50,6 +52,20 @@ jobs:
 
       - name: Architecture and unit tests · dependency health · direct and play APKs
         run: ./gradlew check buildHealth :app:android:assembleDirectDebug :app:android:assemblePlayDebug --continue
+
+      # The whole-Quran search proofs (docs/specs/search-rules.md) only when the PR touches what they prove: the
+      # search code, its rules, the Quran sources or the database build. main runs them after every merge.
+      - name: Does this PR touch the search?
+        id: search
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if echo "$changed" | grep -qE '^(core/quran/|core/model/|build-logic/|gradle/libs.versions.toml|docs/specs/search-rules.md)'; then
+            echo "proof=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Search proofs on the whole Quran
+        if: steps.search.outputs.proof == 'true'
+        run: ./gradlew :core:quran:testAndroidHostTest -PsearchProof=true --continue
 
       - name: Test report
         uses: mikepenz/action-junit-report@v6
