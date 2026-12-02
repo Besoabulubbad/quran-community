@@ -53,6 +53,7 @@ kotlin {
             implementation(libs.robolectric.shadowsFramework) // RuntimeEnvironment
             implementation(libs.androidx.work.testing)
             implementation(libs.junit)
+            implementation(libs.sqlite.jdbc) // the search oracle reads the raw QUL word data (docs/specs/search-rules.md)
             implementation(libs.kotlinx.coroutines.test)
         }
         named("androidDeviceTest").dependencies {
