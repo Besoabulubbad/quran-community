@@ -17,12 +17,15 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
      * One ayah: its content words as shipped ([tokens]), the Mushaf words they are written as ([groups], 0-based
      * content indices), and per Mushaf word (0-based) its root and lemma as the source writes them.
      */
+    @Suppress("LongParameterList") // a plain record of one ayah's data, built in one place
     class OracleAyah(
         val key: AyahKey,
         val tokens: List<String>,
         val groups: List<IntRange>,
         val roots: Map<Int, String>,
         val lemmas: Map<Int, String>,
+        /** Per Mushaf word (0-based): the word as the Mushaf draws it (Digital Khatt). */
+        val mushaf: Map<Int, String>,
         val quarter: Int,
         val meccan: Boolean,
     ) {
@@ -55,6 +58,7 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
                 File(dir, "word-lemma.db"),
                 "SELECT l.text_clean, w.word_location FROM lemma_words w JOIN lemmas l ON l.id = w.lemma_id",
             )
+            val mushaf = links(File(dir, "digital-khatt-v2.db"), "SELECT text, location FROM words")
             val js = File(dir, "quran-data.js").readText()
             val quarterStarts = Regex("""\[(\d+),\s*(\d+)]""")
                 .findAll(js.substringAfter("QuranData.HizbQaurter = [").substringBefore("];"))
@@ -80,6 +84,7 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
                     groups = groups,
                     roots = roots[key].orEmpty().filterKeys { it < groups.size },
                     lemmas = lemmas[key].orEmpty().filterKeys { it < groups.size },
+                    mushaf = mushaf[key].orEmpty().filterKeys { it < groups.size },
                     quarter = quarter,
                     meccan = types[key.surah - 1],
                 )

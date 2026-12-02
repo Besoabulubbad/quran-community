@@ -12,6 +12,8 @@ import kotlinx.coroutines.withContext
  */
 internal data class IndexedAyah(
     val key: AyahKey,
+    /** The content words exactly as shipped (with their marks). */
+    val tokens: List<String>,
     val words: List<String>,
     val text: String,
     val starts: IntArray,
@@ -20,6 +22,8 @@ internal data class IndexedAyah(
     val roots: List<String?>,
     val lemmas: List<String?>,
     val groups: List<IntRange>,
+    /** Per Mushaf word: the word as the Mushaf draws it (Digital Khatt), a second drawing for search. */
+    val mushafTexts: List<String>,
     /** Per Mushaf word: how the Mushaf writes its stem (prefixes and suffixes off), and that shape's letters. */
     val shapes: List<String>,
     val shapeKeys: List<String>,
@@ -74,6 +78,7 @@ internal class QuranTextIndex(
             }
             IndexedAyah(
                 key = key,
+                tokens = tokens,
                 words = forms,
                 text = forms.joinToString(" "),
                 starts = starts,
@@ -82,6 +87,7 @@ internal class QuranTextIndex(
                 roots = words.map { it.letters?.let(::rootForm) },
                 lemmas = words.map { it.clean?.let(::lemmaForm) },
                 groups = MushafAlignment.groups(key, tokens),
+                mushafTexts = words.map { it.text },
                 shapes = words.map { it.stem_text ?: it.text },
                 shapeKeys = words.map { QuranText.skeleton(it.stem_text ?: it.text) },
             )

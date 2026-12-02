@@ -1,0 +1,205 @@
+package app.qurancommunity.core.quran.search
+
+import app.qurancommunity.core.common.AppResult
+import app.qurancommunity.core.common.DefaultDispatcherProvider
+import app.qurancommunity.core.model.AyahKey
+import app.qurancommunity.core.quran.IndexedQuranSearch
+import app.qurancommunity.core.quran.ManualQuery
+import app.qurancommunity.core.quran.PlatformTest
+import app.qurancommunity.core.quran.QuranDatabaseProvider
+import app.qurancommunity.core.quran.SearchScope
+import app.qurancommunity.core.quran.SearchStep
+import app.qurancommunity.core.quran.SmartResult
+import app.qurancommunity.core.quran.SqlQuranReader
+import app.qurancommunity.core.quran.WordForms
+import app.qurancommunity.core.quran.WordsMatch
+import app.qurancommunity.core.quran.newTestStorage
+import kotlinx.coroutines.runBlocking
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * The v8 search (docs/specs/search-rules.md §2–§6) against the independent [SmartOracle], on the whole Quran: the step
+ * chosen, the count at every step, every ayah and every highlighted word, and the places must all agree. Plus the
+ * promises no oracle can vouch for on its own: every drawing of every word finds that word, the ladder only widens,
+ * and the way a query is typed (marks, hamza, tatweel, spaces) never changes the answer.
+ */
+class SmartSearchDifferentialTest : PlatformTest() {
+
+    private val sources = QuranSources.instance
+    private val oracle by lazy { SmartOracle(sources) }
+    private val engine by lazy {
+        // Real dispatchers and runBlocking: these suites run for minutes, past runTest's virtual-time timeout.
+        val dispatchers = DefaultDispatcherProvider()
+        val provider = QuranDatabaseProvider(newTestStorage())
+        IndexedQuranSearch(provider, SqlQuranReader(provider, dispatchers), dispatchers)
+    }
+
+    private val vocabulary: List<String> by lazy { sources.ayahs.flatMap { it.tokens }.distinct() }
+
+    /** Every drawing of every word: the simple text's, and the Mushaf's where the Mushaf word is that word alone. */
+    private val drawings: List<Triple<AyahKey, Int, String>> by lazy {
+        sources.ayahs.flatMap { ayah ->
+            val own = ayah.tokens.mapIndexed { w, token -> Triple(ayah.key, w, token) }
+            val mushaf = ayah.groups.withIndex().filter { (_, g) -> g.first == g.last }
+                .mapNotNull { (m, g) -> ayah.mushaf[m]?.let { Triple(ayah.key, g.first, it) } }
+            own + mushaf
+        }
+    }
+
+    @Test
+    fun `every word of the Quran, and every drawing of it finds it`() = runBlocking {
+        val problems = mutableListOf<String>()
+        val cache = HashMap<String, SmartResult>()
+        vocabulary.forEach { word -> problems += compareSmart(word, cache) }
+        drawings.forEach { (key, w, drawing) ->
+            val result = cache.getOrPut(drawing) { smart(drawing) }
+            val hit = result.ayahs.firstOrNull { it.key == key }
+            if (result.step != SearchStep.AsWritten || hit == null || hit.matches.none { w + 1 in it.first..it.last }) {
+                problems += "drawing «$drawing» does not find ${key.surah}:${key.ayah} word ${w + 1} as written"
+            }
+        }
+        report("every word (${vocabulary.size}) and every drawing of every word (${drawings.size})", problems)
+    }
+
+    @Test
+    fun `every pair of adjacent words, and every ayah`() = runBlocking {
+        val problems = mutableListOf<String>()
+        val pairs = sources.ayahs.flatMap { a -> a.tokens.zipWithNext { x, y -> "$x $y" } }.distinct()
+        pairs.forEach { problems += compareSmart(it) }
+        // Each ayah, quoted: step 1 compared in full (widening many words is covered by the pairs and random suites).
+        sources.ayahs.forEach { ayah ->
+            val words = ayah.tokens.take(MAX_WORDS)
+            val text = "«${words.joinToString(" ")}»"
+            val cache = HashMap<String, SmartResult>()
+            problems += compareSmart(text, cache)
+            val hit = cache.getValue(text).ayahs.firstOrNull { it.key == ayah.key }
+            if (hit == null || hit.matches.none { it.first == 1 && it.last >= words.size }) {
+                problems += "${ayah.key.surah}:${ayah.key.ayah} does not find itself"
+            }
+        }
+        report("${pairs.size} adjacent pairs and ${sources.ayahs.size} ayahs", problems)
+    }
+
+    @Test
+    fun `random queries across ayahs, quoted, scoped and too long`() = runBlocking {
+        val problems = mutableListOf<String>()
+        val random = Random(SEED)
+        repeat(SAMPLES) { i ->
+            val words = List(1 + random.nextInt(MAX_RANDOM_WORDS)) { vocabulary[random.nextInt(vocabulary.size)] }
+            val text = when (i % 5) {
+                0 -> "«${words.joinToString(" ")}»"
+                1 -> (words + List(MAX_WORDS) { vocabulary[random.nextInt(vocabulary.size)] }).joinToString(" ")
+                else -> words.joinToString(" ")
+            }
+            problems += compareSmart(text, scope = randomScope(random))
+        }
+        report("$SAMPLES random smart queries", problems)
+    }
+
+    @Test
+    fun `random manual searches`() = runBlocking {
+        val problems = mutableListOf<String>()
+        val random = Random(SEED + 1)
+        repeat(SAMPLES) {
+            val ayah = sources.ayahs[random.nextInt(sources.ayahs.size)]
+            val fromAyah = random.nextBoolean() && ayah.tokens.size >= 2
+            val words = if (fromAyah) {
+                val start = random.nextInt(ayah.tokens.size - 1)
+                ayah.tokens.subList(start, start + 2)
+            } else {
+                List(1 + random.nextInt(2)) { vocabulary[random.nextInt(vocabulary.size)] }
+            }
+            val query = ManualQuery(
+                text = words.joinToString(" "),
+                words = WordsMatch.entries[random.nextInt(WordsMatch.entries.size)],
+                forms = WordForms.entries[random.nextInt(WordForms.entries.size)],
+                scope = randomScope(random),
+                exclude = if (random.nextInt(3) == 0) vocabulary[random.nextInt(vocabulary.size)] else "",
+                exactMarks = random.nextInt(4) == 0,
+            )
+            val found = (engine.manual(query) as AppResult.Success).value.ayahs.toFound()
+            problems += Comparison.problems(query.toString(), found, oracle.manual(query), sources)
+        }
+        report("$SAMPLES random manual searches", problems)
+    }
+
+    @Test
+    fun `how a query is typed never changes the answer, and the ladder only widens`() = runBlocking {
+        val problems = mutableListOf<String>()
+        val random = Random(SEED + 2)
+        repeat(SAMPLES) {
+            val word = vocabulary[random.nextInt(vocabulary.size)]
+            val plain = OracleText.normalise(word)
+            val base = smart(plain)
+            val typings = listOf(
+                word, // with every mark
+                "  $plain  ", // spaces
+                plain.replace("ا", "أ").takeIf { it != plain }, // a hamza the text does not have
+                plain.chunked(2).joinToString("ـ"), // tatweel
+            ).filterNotNull()
+            typings.forEach { typed ->
+                val other = smart(typed)
+                if (other.ayahs != base.ayahs || other.step != base.step || other.counts != base.counts) {
+                    problems += "«$typed» finds ${other.ayahs.size} ayahs at ${other.step}, " +
+                        "«$plain» ${base.ayahs.size} at ${base.step}"
+                }
+            }
+            val counts = SearchStep.entries.map { base.counts[it] ?: 0 }
+            if (counts != counts.sorted()) problems += "«$plain»: the ladder narrows: $counts"
+        }
+        report("$SAMPLES words typed four ways", problems)
+    }
+
+    private suspend fun compareSmart(
+        text: String,
+        cache: MutableMap<String, SmartResult>? = null,
+        scope: SearchScope = SearchScope.Quran,
+    ): List<String> {
+        val result = cache?.getOrPut(text) { smart(text, scope) } ?: smart(text, scope)
+        val expected = oracle.smart(text, scope)
+        val out = mutableListOf<String>()
+        if (result.step != expected.step) out += "«$text»: engine step ${result.step}, oracle ${expected.step}"
+        if (result.counts != expected.counts) out += "«$text»: counts ${result.counts}, oracle ${expected.counts}"
+        if (result.places != expected.places) out += "«$text»: places ${result.places}, oracle ${expected.places}"
+        out += Comparison.problems(text, result.ayahs.toFound(), expected.found, sources)
+        return out
+    }
+
+    private suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran): SmartResult =
+        (engine.smart(text, scope) as AppResult.Success).value
+
+    private fun List<app.qurancommunity.core.quran.AyahMatch>.toFound(): Found =
+        map { it.key to it.matches.map { r -> r.first..r.last }.toSet() }
+
+    private fun randomScope(random: Random): SearchScope = when (random.nextInt(6)) {
+        0 -> SearchScope.Surah(1 + random.nextInt(AyahKey.SURAH_COUNT))
+        1 -> SearchScope.Juz(1 + random.nextInt(JUZ))
+        2 -> SearchScope.Hizb(1 + random.nextInt(HIZB))
+        3 -> {
+            val a = sources.ayahs[random.nextInt(sources.ayahs.size)].key
+            val b = sources.ayahs[random.nextInt(sources.ayahs.size)].key
+            if (Comparison.MUSHAF.compare(a, b) <= 0) SearchScope.Range(a, b) else SearchScope.Range(b, a)
+        }
+        else -> SearchScope.Quran
+    }
+
+    private fun report(what: String, problems: List<String>) {
+        println("smart search differential: $what: ${problems.size} problems")
+        assertTrue(
+            problems.isEmpty(),
+            "$what: ${problems.size} problems, first ones:\n" + problems.take(SHOWN).joinToString("\n"),
+        )
+    }
+
+    private companion object {
+        const val SEED = 20261203
+        const val SAMPLES = 3000
+        const val SHOWN = 30
+        const val MAX_WORDS = 10
+        const val MAX_RANDOM_WORDS = 3
+        const val JUZ = 30
+        const val HIZB = 60
+    }
+}

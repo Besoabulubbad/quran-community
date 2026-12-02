@@ -7,6 +7,8 @@ import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.Surah
 import app.qurancommunity.core.model.WordRange
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** An ayah that matched, with every match placed as a word range for highlighting. */
@@ -104,6 +106,18 @@ interface QuranSearch {
     /** Surahs whose name contains [query] by letters (with or without «ال»), or whose number it is. */
     suspend fun surahs(query: String): AppResult<List<Surah>>
 
+    /**
+     * Smart search (design v8, docs/specs/search-rules.md §5): the narrowest step of the ladder that finds something,
+     * with the count at every step. Supersedes [words] and [advanced], which go when the screens move to v8.
+     */
+    suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran): AppResult<SmartResult>
+
+    /** Manual search, the «البحث المتقدم» sheet (search-rules §6): no widening. */
+    suspend fun manual(query: ManualQuery): AppResult<ManualResult>
+
+    /** The place [text] names (search-rules §8), or null when it names none and should be searched as words. */
+    suspend fun reference(text: String, words: ReferenceWords): AppResult<Reference?>
+
     companion object {
         /** DESIGN «Advanced search»: show the first 200 and ask to narrow. */
         const val DEFAULT_LIMIT = 200
@@ -116,6 +130,83 @@ internal class IndexedQuranSearch(
     private val dispatchers: DispatcherProvider,
     private val textIndex: QuranTextIndex = QuranTextIndex(provider, dispatchers),
 ) : QuranSearch {
+
+    private val engineLock = Mutex()
+    private var engine: SmartSearchEngine? = null
+
+    /** Built on first use from the shared text index; kept for the app's life. */
+    private suspend fun engine(): SmartSearchEngine {
+        val ayahs = index()
+        return engineLock.withLock { engine ?: SmartSearchEngine(SearchVocabulary(ayahs)).also { engine = it } }
+    }
+
+    override suspend fun smart(text: String, scope: SearchScope): AppResult<SmartResult> =
+        withContext(dispatchers.default) { runCatchingApp { engine().smart(text, scope) } }
+
+    override suspend fun manual(query: ManualQuery): AppResult<ManualResult> =
+        withContext(dispatchers.default) { runCatchingApp { engine().manual(query) } }
+
+    override suspend fun reference(text: String, words: ReferenceWords): AppResult<Reference?> = runCatchingApp {
+        val latin = text.trim().map(::latinDigit).joinToString("").replace(DASHES, "-")
+        AYAH_RANGE.matchEntire(latin)?.let { m ->
+            val (s, from, to) = m.destructured
+            return@runCatchingApp ayahs(s.toInt(), from.toInt(), to.toInt())
+        }
+        AYAH.matchEntire(latin)?.let { m ->
+            return@runCatchingApp existingAyah(m.groupValues[1].toInt(), m.groupValues[2].toInt())?.let(Reference::Ayah)
+        }
+        val parts = latin.split(WHITESPACE).filter { it.isNotEmpty() }
+        val last = parts.lastOrNull() ?: return@runCatchingApp null
+        val span = NUMBER_RANGE.matchEntire(last)
+        val number = last.toIntOrNull()
+        if (number == null && span == null) {
+            return@runCatchingApp surahNamed(withoutSurahWord(parts, words))?.let { Reference.Surah(it.number) }
+        }
+        numbered(parts.dropLast(1), number, span, words)
+    }
+
+    /** «name n», «name a-b», or a page, juz or hizb word and a number. */
+    private suspend fun numbered(
+        head: List<String>,
+        number: Int?,
+        span: MatchResult?,
+        words: ReferenceWords,
+    ): Reference? {
+        val word = head.singleOrNull()?.let(QuranText::searchForm)
+        val divisionWords = (words.page + words.juz + words.hizb).map(QuranText::searchForm)
+        if (word != null && number != null && word in divisionWords) {
+            return division(word, number, words) // null: a page, juz or hizb that does not exist
+        }
+        val surah = surahNamed(withoutSurahWord(head, words)) ?: return null
+        return if (span != null) {
+            ayahs(surah.number, span.groupValues[1].toInt(), span.groupValues[2].toInt())
+        } else {
+            existingAyah(surah.number, checkNotNull(number))?.let(Reference::Ayah)
+        }
+    }
+
+    private fun division(word: String, number: Int, words: ReferenceWords): Reference? = when (word) {
+        in words.page.map(QuranText::searchForm) -> number.takeIf { it in 1..MushafPage.COUNT }?.let(Reference::Page)
+        in words.juz.map(QuranText::searchForm) -> number.takeIf { it in 1..JUZ_COUNT }?.let(Reference::Juz)
+        in words.hizb.map(QuranText::searchForm) -> number.takeIf { it in 1..HIZB_COUNT }?.let(Reference::Hizb)
+        else -> null
+    }
+
+    private fun withoutSurahWord(parts: List<String>, words: ReferenceWords): String {
+        val surahWords = words.surah.map(QuranText::searchForm).toSet()
+        return parts.dropWhile { QuranText.searchForm(it) in surahWords }.joinToString(" ")
+    }
+
+    /** A range of ayahs in one surah; one ayah when both ends are the same; null when either end is missing. */
+    private suspend fun ayahs(surah: Int, from: Int, to: Int): Reference? {
+        val first = if (to >= from) existingAyah(surah, from) else null
+        val last = first?.let { existingAyah(surah, to) }
+        return when {
+            first == null || last == null -> null
+            from == to -> Reference.Ayah(first)
+            else -> Reference.Ayahs(first, last)
+        }
+    }
 
     override suspend fun words(query: String, limit: Int): AppResult<SearchResult> = withContext(dispatchers.default) {
         runCatchingApp {
@@ -160,6 +251,7 @@ internal class IndexedQuranSearch(
     /** The surah whose whole name is [name], by letters, with or without «ال». */
     private suspend fun surahNamed(name: String): Surah? {
         val wanted = nameForm(name)
+        if (wanted.isEmpty()) return null
         return (reader.surahs() as? AppResult.Success)?.value?.firstOrNull { nameForm(it.name) == wanted }
     }
 
@@ -253,16 +345,6 @@ internal class IndexedQuranSearch(
         }
     }
 
-    private fun IndexedAyah.isIn(scope: SearchScope): Boolean = when (scope) {
-        SearchScope.Quran -> true
-        is SearchScope.Surah -> key.surah == scope.number
-        is SearchScope.Juz -> juz == scope.number
-        is SearchScope.Hizb -> hizb == scope.number
-        is SearchScope.Range -> !key.isBefore(scope.from) && !scope.to.isBefore(key)
-        SearchScope.Meccan -> meccan
-        SearchScope.Medinan -> !meccan
-    }
-
     /** A term normalised once, before it is compared with every ayah. */
     private class PreparedTerm(val mode: TermMode, val words: List<String>, val joined: String, val value: String)
 
@@ -332,5 +414,10 @@ internal class IndexedQuranSearch(
         const val ARTICLE = "ال"
         val WHITESPACE = Regex("\\s+")
         val AYAH = Regex("(\\d{1,3})\\s*[:：]\\s*(\\d{1,3})")
+        val AYAH_RANGE = Regex("(\\d{1,3})\\s*[:：]\\s*(\\d{1,3})\\s*-\\s*(\\d{1,3})")
+        val NUMBER_RANGE = Regex("(\\d{1,3})-(\\d{1,3})")
+        val DASHES = Regex("\\s*[-–—]\\s*")
+        const val JUZ_COUNT = 30
+        const val HIZB_COUNT = 60
     }
 }

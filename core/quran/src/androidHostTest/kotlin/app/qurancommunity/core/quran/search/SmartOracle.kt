@@ -1,0 +1,281 @@
+package app.qurancommunity.core.quran.search
+
+import app.qurancommunity.core.quran.ManualQuery
+import app.qurancommunity.core.quran.SearchScope
+import app.qurancommunity.core.quran.SearchStep
+import app.qurancommunity.core.quran.WordForms
+import app.qurancommunity.core.quran.WordsMatch
+
+/** What the oracle expects from a smart search: the step, the count at each step, the found ayahs and places. */
+internal data class SmartExpected(
+    val step: SearchStep?,
+    val counts: Map<SearchStep, Int>,
+    val found: Found,
+    val places: Int?,
+)
+
+/**
+ * The v8 search rules (docs/specs/search-rules.md §2–§6) written a second time, independently of the engine. Where the
+ * engine *generates* every spelling a typed word allows and looks them up, this oracle *parses* each text word back
+ * into prefix + article + word + ending and checks the parts, so a slip in either direction shows up as a disagreement.
+ */
+internal class SmartOracle(private val sources: QuranSources = QuranSources.instance) {
+
+    private class Word(val ayah: Int, val index: Int, val variants: List<String>, val marked: Set<String>)
+
+    private val ayahs = sources.ayahs
+
+    /** Each word with every drawing of it: the simple text's, and the Mushaf's when that Mushaf word is it alone. */
+    private val words: List<List<Word>> = ayahs.mapIndexed { a, ayah ->
+        val drawings = ayah.groups.withIndex().filter { (_, g) -> g.first == g.last }
+            .mapNotNull { (m, g) -> ayah.mushaf[m]?.let { g.first to it } }.toMap()
+        ayah.tokens.mapIndexed { w, token ->
+            val all = listOfNotNull(token, drawings[w])
+            val lemma = ayah.groups.indexOfFirst { w in it }.takeIf { ayah.groups[it].let { g -> g.first == g.last } }
+                ?.let { ayah.lemmas[it] }?.let { OracleText.normalise(it.filterNot(Char::isWhitespace)) }
+            val spellings = all.flatMap(::variants) + listOfNotNull(openTaa(OracleText.normalise(token), lemma))
+            Word(a, w, spellings.distinct(), all.map(::marked).toSet())
+        }
+    }
+    private val allWords = words.flatten()
+
+    /** Distinct text spellings, each with the words written so. */
+    private val bySpelling: Map<String, List<Word>> =
+        allWords.flatMap { word -> word.variants.map { it to word } }.groupBy({ it.first }, { it.second })
+
+    /** Per (ayah, word): the lemma and root of the Mushaf word it is written in, compared without spaces. */
+    private val lemmaOf = HashMap<Pair<Int, Int>, String>()
+    private val rootOf = HashMap<Pair<Int, Int>, String>()
+
+    init {
+        ayahs.forEachIndexed { a, ayah ->
+            ayah.groups.forEachIndexed { m, group ->
+                for (w in group) {
+                    ayah.lemmas[m]?.let { lemmaOf[a to w] = OracleText.normalise(it.filterNot(Char::isWhitespace)) }
+                    ayah.roots[m]?.let { rootOf[a to w] = OracleText.normalise(it.filterNot(Char::isWhitespace)) }
+                }
+            }
+        }
+    }
+
+    // §4: one typed word against one text spelling.
+
+    private fun validPrefix(p: String) = p.length <= 2 && p.all { it in PREFIX_LETTERS } && p.toSet().size == p.length
+
+    fun w1(q: String, t: String): Boolean {
+        if (q.length == 1) return t == q // §4: a one-letter word matches only itself
+        val plain = t.endsWith(q) && validPrefix(t.dropLast(q.length))
+        // ل + ال written لل: t = p + ل + (q without ال), where p ends in ل.
+        val rest = q.removePrefix("ال")
+        val lam = q.startsWith("ال") && t.endsWith("ل$rest") &&
+            t.dropLast(rest.length + 1).let { p -> p.endsWith('ل') && validPrefix(p) }
+        return plain || lam
+    }
+
+    fun w2(q: String, t: String): Boolean {
+        val b = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
+        if (b.length < 2) return false
+        return SUFFIXES.any { s ->
+            if (!t.endsWith(b + s)) return@any false
+            val front = t.dropLast(b.length + s.length)
+            validPrefix(front) ||
+                (front.endsWith("ال") && validPrefix(front.dropLast(2))) ||
+                (front.endsWith("لل") && validPrefix(front.dropLast(2)))
+        }
+    }
+
+    // Which words of the Quran a typed word matches, by each rule.
+
+    private fun matching(rule: (String) -> Boolean): Set<Pair<Int, Int>> =
+        bySpelling.filterKeys(rule).values.flatten().map { it.ayah to it.index }.toSet()
+
+    // Remembered per typed word: the exhaustive suites ask about the same words many thousands of times. The answer
+    // is still found by scanning every spelling of the Quran; it is only not scanned twice.
+    private val w1Seen = HashMap<String, Set<Pair<Int, Int>>>()
+    private val w2Seen = HashMap<String, Set<Pair<Int, Int>>>()
+
+    /** The latest widened sets (W3, W4), bounded: they can be large for common roots. */
+    private val widened = object : LinkedHashMap<String, Set<Pair<Int, Int>>>(WIDENED, LOAD, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Set<Pair<Int, Int>>>) = size > WIDENED
+    }
+
+    fun byW1(q: String) = w1Seen.getOrPut(q) { matching { it.endsWith(q.takeLast(1)) && w1(q, it) } }
+    fun byW2(q: String) = w2Seen.getOrPut(q) {
+        val bare = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
+        matching { it.contains(bare) && w2(q, it) }
+    }
+
+    private val placesOfLemma = lemmaOf.entries.groupBy({ it.value }, { it.key })
+    private val placesOfRoot = rootOf.entries.groupBy({ it.value }, { it.key })
+
+    /** W3 from W2's matches: add every word sharing a lemma with one of them. */
+    private fun w3From(
+        w2: Set<Pair<Int, Int>>,
+    ) = w2 + w2.mapNotNull { lemmaOf[it] }.toSet().flatMap { placesOfLemma.getValue(it) }
+
+    /** W4 from W3's matches: add every word sharing a root with one of them. */
+    private fun w4From(
+        w3: Set<Pair<Int, Int>>,
+    ) = w3 + w3.mapNotNull { rootOf[it] }.toSet().flatMap { placesOfRoot.getValue(it) }
+
+    fun byW3(q: String) = w3From(byW2(q))
+    fun byW4(q: String) = w4From(byW3(q))
+
+    fun byExact(raw: String): Set<Pair<Int, Int>> {
+        val wanted = marked(raw)
+        return allWords.filter { wanted in it.marked }.map { it.ayah to it.index }.toSet()
+    }
+
+    // §5: the ladder.
+
+    fun smart(text: String, scope: SearchScope = SearchScope.Quran): SmartExpected {
+        val trimmed = text.trim()
+        val quoted = listOf(
+            "«»",
+            "\"\"",
+            "“”",
+        ).any { trimmed.length > 1 && trimmed.first() == it[0] && trimmed.last() == it[1] }
+        val inner = if (quoted) trimmed.substring(1, trimmed.length - 1) else trimmed
+        val q = OracleText.queryWords(inner).take(MAX_WORDS)
+        if (q.isEmpty()) return SmartExpected(null, emptyMap(), emptyList(), null)
+        val steps = if (quoted) listOf(SearchStep.AsWritten) else SearchStep.entries
+        val w2 = if (quoted) emptyList() else q.map(::byW2)
+        val w3 = q.zip(w2).map { (word, set) -> widened.getOrPut("3$word") { w3From(set) } }
+        val w4 = q.zip(w3).map { (word, set) -> widened.getOrPut("4$word") { w4From(set) } }
+        val found = steps.associateWith { step ->
+            val result = when (step) {
+                SearchStep.AsWritten -> adjacent(q.map(::byW1))
+                SearchStep.AllWords -> together(w2, all = true)
+                SearchStep.AllForms -> together(w3, all = true)
+                SearchStep.Root -> together(w4, all = true)
+            }
+            result.filterKeys { inScope(it, scope) }
+        }
+        val step = steps.firstOrNull { found.getValue(it).isNotEmpty() }
+        val chosen = step?.let(found::getValue).orEmpty()
+        return SmartExpected(
+            step = step,
+            counts = found.mapValues { it.value.size },
+            found = collect(chosen),
+            places = if (q.size == 1 && step != null) chosen.values.sumOf { it.size } else null,
+        )
+    }
+
+    // §6: the manual sheet.
+
+    fun manual(query: ManualQuery): Found {
+        val q = OracleText.queryWords(query.text).take(MAX_WORDS)
+        if (q.isEmpty()) return emptyList()
+        val raw = query.text.trim().split(
+            Regex("\\s+"),
+        ).filter { OracleText.normalise(it).isNotEmpty() }.take(MAX_WORDS)
+        val phrase = query.words == WordsMatch.Phrase
+        val sets = if (query.exactMarks) raw.map(::byExact) else q.map { byForms(it, query.forms, phrase) }
+        val found = when (query.words) {
+            WordsMatch.Phrase -> adjacent(sets)
+            WordsMatch.All -> together(sets, all = true)
+            WordsMatch.Any -> together(sets, all = false)
+        }
+        val excluded = query.exclude.trim().split(Regex("\\s+")).filter { OracleText.normalise(it).isNotEmpty() }
+            .flatMap { if (query.exactMarks) byExact(it) else byForms(OracleText.normalise(it), query.forms, false) }
+            .map { it.first }.toSet()
+        return collect(found.filterKeys { it !in excluded && inScope(it, query.scope) })
+    }
+
+    private fun byForms(q: String, forms: WordForms, phrase: Boolean) = when (forms) {
+        WordForms.AsTyped -> if (phrase) byW1(q) else byW2(q)
+        WordForms.AllForms -> byW3(q)
+        WordForms.Root -> byW4(q)
+    }
+
+    // Only the ayahs that hold a matching word are looked at; every other ayah cannot match.
+
+    private fun adjacent(sets: List<Set<Pair<Int, Int>>>): Map<Int, Set<Int>> =
+        sets.first().map { it.first }.toSet().associateWith { a ->
+            (0..words[a].size - sets.size).filter { i -> sets.indices.all { j -> (a to i + j) in sets[j] } }
+                .flatMap { i -> i until i + sets.size }.toSet()
+        }.filterValues { it.isNotEmpty() }
+
+    private fun together(sets: List<Set<Pair<Int, Int>>>, all: Boolean): Map<Int, Set<Int>> =
+        sets.flatMap { set -> set.map { it.first } }.toSet().associateWith { a ->
+            val hits = sets.map { set -> words[a].indices.filter { (a to it) in set }.toSet() }
+            val ok = if (all) hits.all { it.isNotEmpty() } else hits.any { it.isNotEmpty() }
+            if (ok) hits.flatten().toSet() else emptySet()
+        }.filterValues { it.isNotEmpty() }
+
+    private fun inScope(a: Int, scope: SearchScope): Boolean {
+        val ayah = ayahs[a]
+        fun before(x: app.qurancommunity.core.model.AyahKey, y: app.qurancommunity.core.model.AyahKey) =
+            x.surah < y.surah || (x.surah == y.surah && x.ayah < y.ayah)
+        return when (scope) {
+            SearchScope.Quran -> true
+            is SearchScope.Surah -> ayah.key.surah == scope.number
+            is SearchScope.Juz -> ayah.juz == scope.number
+            is SearchScope.Hizb -> ayah.hizb == scope.number
+            is SearchScope.Range -> !before(ayah.key, scope.from) && !before(scope.to, ayah.key)
+            SearchScope.Meccan -> ayah.meccan
+            SearchScope.Medinan -> !ayah.meccan
+        }
+    }
+
+    /** Word indices merged into maximal 1-based runs, ayahs in Mushaf order. */
+    private fun collect(found: Map<Int, Set<Int>>): Found = found.keys.sorted().map { a ->
+        val runs = mutableListOf<IntRange>()
+        found.getValue(a).sorted().forEach { w ->
+            val last = runs.lastOrNull()
+            if (last != null && last.last == w) runs[runs.size - 1] = last.first..w + 1 else runs += w + 1..w + 1
+        }
+        ayahs[a].key to runs.toSet()
+    }
+
+    companion object {
+        private const val MAX_WORDS = 10
+        private const val WIDENED = 4000
+        private const val LOAD = 0.75f
+        private const val PREFIX_LETTERS = "وفبكلس"
+        private val SUFFIXES = listOf("", "ه", "ها", "هم", "هما", "هن", "ك", "كم", "كن", "ي", "نا", "ا")
+
+        /** §2: the open-taa nouns of the Uthmani rasm, in search form. */
+        val OPEN_TAA =
+            setOf(
+                "رحمت", "نعمت", "امرات", "سنت", "لعنت", "معصيت", "كلمت", "بقيت",
+                "قرت", "فطرت", "شجرت", "جنت", "ابنت", "مرضات", "غيابت", "بينت",
+            )
+
+        /** §2: an open-taa noun (prefixes allowed, nothing after) also spelled with ة, when its lemma is that noun. */
+        fun openTaa(form: String, lemma: String?): String? {
+            if (!form.endsWith("ت")) return null
+            for (cut in 0..2) {
+                val front = form.take(cut)
+                val stem = form.drop(cut)
+                val prefixOk = front.all { it in PREFIX_LETTERS } && front.toSet().size == front.length
+                val isTheNoun = lemma == null || lemma == stem || lemma == stem.dropLast(1) + "ه"
+                if (prefixOk && stem in OPEN_TAA && isTheNoun) {
+                    return form.dropLast(1) + "ه"
+                }
+            }
+            return null
+        }
+
+        /** §2: the small alif dropped, or read as ا in its place. */
+        fun variants(token: String): List<String> =
+            listOf(OracleText.normalise(token), OracleText.normalise(token.replace('ٰ', 'ا'))).distinct()
+
+        /** §6: letters and marks, tatweel and pause marks out, each run of marks sorted. */
+        fun marked(token: String): String {
+            val kept = token.filter { it != 'ـ' && it !in 'ۖ'..'ۭ' }
+            val isMark = { c: Char -> Character.getType(c) == Character.NON_SPACING_MARK.toInt() }
+            val out = StringBuilder()
+            var run = StringBuilder()
+            for (c in kept) {
+                if (isMark(c)) {
+                    run.append(c)
+                } else {
+                    out.append(run.toList().sorted().joinToString("")).append(c)
+                    run = StringBuilder()
+                }
+            }
+            return out.append(run.toList().sorted().joinToString("")).toString()
+        }
+    }
+}

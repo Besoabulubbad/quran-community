@@ -54,6 +54,37 @@ object QuranText {
         }
     }
 
+    /**
+     * The forms a text word can be found by (docs/specs/search-rules.md §2): its [searchForm], and, when it carries
+     * the small alif, the same with that alif read as ا, so «هذا» and «هاذا» both find «هٰذا».
+     */
+    fun searchVariants(word: String): List<String> {
+        val plain = searchForm(word)
+        if (SMALL_ALIF !in word) return listOf(plain)
+        return listOf(plain, searchForm(word.replace(SMALL_ALIF, 'ا'))).distinct()
+    }
+
+    /**
+     * The word with its marks, for «طابق التشكيل» (search-rules §6): tatweel and Quranic annotation marks removed,
+     * and each run of combining marks in code-point order, so the same marks typed in another order still match.
+     */
+    fun markedForm(word: String): String {
+        val kept = word.filter { it != TATWEEL && !isMarkOnly(it) }
+        val out = StringBuilder()
+        var i = 0
+        while (i < kept.length) {
+            if (kept[i].category == CharCategory.NON_SPACING_MARK) {
+                val start = i
+                while (i < kept.length && kept[i].category == CharCategory.NON_SPACING_MARK) i++
+                kept.substring(start, i).toCharArray().sorted().forEach(out::append)
+            } else {
+                out.append(kept[i++])
+            }
+        }
+        return out.toString()
+    }
+
+    private const val SMALL_ALIF = 'ٰ'
     private const val ALEF_FORMS = "أإآٱ"
 
     private fun isMarkOnly(c: Char): Boolean = c in quranicMarks || c == RUB_EL_HIZB
