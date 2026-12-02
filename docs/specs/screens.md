@@ -52,13 +52,13 @@ The Quran names times for tasbih that are set by the sun and the stars. The app 
 
 | Moment | Notes |
 |---|---|
-| بدر الشتاء | the full moon nearest the winter solstice |
-| بدر الحصاد | the full moon nearest the autumn equinox |
+| بدر الشتاء | the full moon nearest the winter solstice of the place's hemisphere (December in the north, June in the south) |
+| بدر الحصاد | the full moon nearest the autumn equinox of the place's hemisphere |
 | ليلة المحاق | the new-moon night |
 | ليلة الهلال | night 1 of our lunar-month rule, with «يسألونك عن الأهلة…» (البقرة ١٨٩) |
-| خسوف القمر، كسوف الشمس | only when visible from the user's location; start, peak and end times; «وخسف القمر» (القيامة ٨) |
+| خسوف القمر، كسوف الشمس | only when visible from the user's location; start, peak and end times; «وخسف القمر» (القيامة ٨). **Lunar: partial and total only** (no penumbral), with the moon above the horizon at some minute of the partial phase; **solar: partial, annular or total**, with the sun above the horizon at a contact or the peak (owner, 2026-12-02) |
 | أقرب بدر، أبعد بدر | the year's closest and farthest full moons |
-| اقتران القمر بكوكب | the moon passing close to a bright planet |
+| اقتران القمر بكوكب | Venus, Jupiter, Mars, Saturn or Mercury **within 3°** of the moon (seen from the place), **both above the horizon with the sun at least 6° below it**, sampled every 10 minutes through the night; the closest such moment is shown (owner, 2026-12-02). Mercury qualifies only when it is that far from the sun |
 
 Each moment can raise an optional local notification («نبّهني باللحظات المميزة»), off by default.
 
