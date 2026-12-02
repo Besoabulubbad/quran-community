@@ -119,4 +119,8 @@ val qpcWoffDir = providers.environmentVariable("QPC_WOFF_DIR").orElse("")
 tasks.withType<Test>().configureEach {
     inputs.property("qpcWoffDir", qpcWoffDir)
     environment("QPC_WOFF_DIR", qpcWoffDir.get())
+    // The search oracle reads the raw sources directly (docs/specs/search-rules.md). Declared, so a test result taken
+    // from the build cache is reused only while these files are unchanged.
+    inputs.dir(layout.projectDirectory.dir("sources")).withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("quranSources")
 }
