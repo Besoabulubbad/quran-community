@@ -32,8 +32,11 @@ data class PreviewVariant(
         const val WIDTH_DESIGN = 390
         const val WIDTH_NARROW = 320
 
-        /** DESIGN §9: layouts must not clip at 130 %. */
+        /** A common enlarged setting. */
         const val FONT_SCALE_LARGE = 1.3f
+
+        /** Design v8 §9: font scaling to 200 % without clipping. */
+        const val FONT_SCALE_LARGEST = 2f
         private const val PERCENT = 100
     }
 }
@@ -43,11 +46,15 @@ object PreviewVariants {
     val Light = PreviewVariant(AppLanguage.Arabic, ThemeMode.Light)
     val Dark = PreviewVariant(AppLanguage.Arabic, ThemeMode.Dark)
 
-    /** Every case: light and dark, at 100 % and 130 %, at the design width. */
-    val Four: List<PreviewVariant> = listOf(Light, Dark).flatMap { base ->
-        listOf(base, base.copy(fontScale = PreviewVariant.FONT_SCALE_LARGE))
+    /** Every case: light and dark, at 100 %, 130 % and 200 % (design v8 §9), at the design width. */
+    val Standard: List<PreviewVariant> = listOf(Light, Dark).flatMap { base ->
+        listOf(
+            base,
+            base.copy(fontScale = PreviewVariant.FONT_SCALE_LARGE),
+            base.copy(fontScale = PreviewVariant.FONT_SCALE_LARGEST),
+        )
     }
 
-    /** A component's or screen's default state also runs at 320 dp: 8 cells. */
-    val Matrix: List<PreviewVariant> = Four.flatMap { listOf(it, it.copy(widthDp = PreviewVariant.WIDTH_NARROW)) }
+    /** A component's or screen's default state also runs at 320 dp: 12 cells. */
+    val Matrix: List<PreviewVariant> = Standard.flatMap { listOf(it, it.copy(widthDp = PreviewVariant.WIDTH_NARROW)) }
 }

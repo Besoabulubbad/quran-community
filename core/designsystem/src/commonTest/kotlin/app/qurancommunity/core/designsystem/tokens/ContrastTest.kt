@@ -32,6 +32,7 @@ class ContrastTest {
         Pair("$theme live dot on bg", p.live, p.bg, GRAPHIC),
         Pair("$theme onInverse on inverse", p.onInverse, p.inverse, NORMAL),
         Pair("$theme onInverseMuted on inverse", p.onInverseMuted, p.inverse, NORMAL),
+        Pair("$theme Toast action onAccentMuted on inverse", p.onAccentMuted, p.inverse, NORMAL),
         Pair("$theme formAlt on surface", p.formAlt, p.surface, NORMAL),
         Pair("$theme text on mushafBg", p.text, p.mushafBg, NORMAL),
     )
