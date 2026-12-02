@@ -40,8 +40,8 @@ data class SearchFieldLabels(val clear: String, val options: String? = null)
  * border while focused. The search icon leads; the text is `body`, the [placeholder] `textFaint`; a clear button
  * appears when there is text, and the options icon when [onOptions] is given (القرآن, «خيارات البحث»).
  *
- * The design gives the active border as 1.5; the tokens have no 1.5, so it uses `border.focus` until the designer
- * adds one (docs/design-requests.md §9).
+ * The design gives the active border as 1.5; the tokens have no 1.5, so it is `border.focus`, decided by the
+ * owner (docs/design-requests.md §9).
  */
 @Composable
 fun SearchField(
@@ -89,6 +89,6 @@ fun SearchField(
             )
         }
         if (value.isNotEmpty()) IconButton(AppIcon.Close, labels.clear, { onValueChange("") }, tint = colors.iconQuiet)
-        if (onOptions != null && labels.options != null) IconButton(AppIcon.Settings, labels.options, onOptions)
+        if (onOptions != null && labels.options != null) IconButton(AppIcon.SearchOptions, labels.options, onOptions)
     }
 }

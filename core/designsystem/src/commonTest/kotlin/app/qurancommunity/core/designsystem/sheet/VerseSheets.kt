@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import app.qurancommunity.core.designsystem.component.AyahAction
 import app.qurancommunity.core.designsystem.component.AyahSheet
 import app.qurancommunity.core.designsystem.component.NoteBox
 import app.qurancommunity.core.designsystem.component.RuleBox
+import app.qurancommunity.core.designsystem.component.SurahBand
 import app.qurancommunity.core.designsystem.component.VerseCard
 import app.qurancommunity.core.designsystem.component.VerseChip
 import app.qurancommunity.core.designsystem.component.VersePlay
@@ -28,9 +32,22 @@ internal val verseSnapshots = listOf(
     SnapshotCase("verseCards", fullMatrix = true) { VerseCardsSheet() },
     SnapshotCase("verseBits") { VerseBitsSheet() },
     SnapshotCase("ayahSheet", fullMatrix = true) { AyahSheetSample() },
+    SnapshotCase("verseInLtr") { VerseInLtrSheet() },
 )
 
-private val fatiha2 = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ")
+/**
+ * A verse inside a left-to-right (English) screen: the interface follows the language, the Quran text stays right to
+ * left and starts on the right (ADR 0014). The sample ref is the Arabic one; English copy comes with English.
+ */
+@Composable
+private fun VerseInLtrSheet() = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    Column(Modifier.padding(Layout.screenPadding), verticalArrangement = Arrangement.spacedBy(Space.s16)) {
+        VerseCard(ref = "الفاتحة ٢", words = fatiha2, highlighted = setOf(2, 3), marker = "﴿٢﴾")
+        SurahBand("الفاتحة", "مكية ، ٧ آيات", basmala = fatiha2)
+    }
+}
+
+internal val fatiha2 = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ")
 private val noop: () -> Unit = {}
 
 @Composable

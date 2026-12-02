@@ -71,11 +71,16 @@ The spec's examples were produced by different rules (no single rule gives «ع�
 
 ## 9. Component details the tokens do not give (Phase 5, 2026-12-02)
 
-Found while building the basic components of DESIGN-SYSTEM §6. Each uses a stand-in until you decide:
+Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026-12-02):** the values below are final; the design is what we have, and the team picks the best value where it is silent. Each item says what the code does. The designer may still change any of them; that is a normal design change.
 
-1. **Spoken labels.** Icon buttons, the clear button, the switch states, back: TalkBack and VoiceOver need words («رجوع», «امسح», «مفعّل» / «متوقف», «المزيد»…). COPY.md has none. Today the components take them from each screen; please add the standard ones to COPY.md.
-2. **The press overlay.** §6 says pressed is a `surfaceSunk` overlay but not how strong. The code uses 60% `surfaceSunk` over the component. Please give the opacity (or a token).
-3. **The search field's active border** is 1.5 in §6, but the tokens have only `border.hairline` (1) and `border.focus` (2). The code uses `border.focus`. Please add `border.active: 1.5` or confirm 2.
+1. **Spoken labels.** Icon buttons, the clear button, the switch states, back: TalkBack and VoiceOver need words («رجوع», «امسح», «مفعّل» / «متوقف», «المزيد»…). COPY.md has none. The components take them from each screen, which writes them in the voice of COPY.md.
+2. **The press overlay.** §6 says pressed is a `surfaceSunk` overlay but not how strong. The code uses 60% `surfaceSunk` over the component.
+3. **The search field's active border** is 1.5 in §6, but the tokens have only `border.hairline` (1) and `border.focus` (2). The code uses `border.focus` (2).
 4. **AyahSheet tiles are 56 high**, but no token says 56 for a tile; the code uses `size.settingsRowMin` (56). With large text the five tiles wrap to a second row rather than break a word (checked at 200 %).
 5. **The sheet's grab handle** is `grab` (36) wide; its height is not given. The code uses `space.4`.
 6. **RuleBox's start line is 3 dp**; the only 3 dp token is `size.progress`, which the code uses.
+7. **MiniPlayer, repeat-surah colour.** The design draws it as `repeat` in `accent` on `inverse`. That contrast is 1.9:1 (light) and 1.7:1 (dark), below the 3:1 an icon needs. The code uses `accentSoft` (8.1 and 7.0).
+8. **MiniPlayer with large text.** When the whole title doesn't fit beside the controls (for example 130 % on 320 dp), the code puts the title on its own line above the controls instead of cutting it to «البق…».
+9. **The 6 dp measure.** The design gives 6 dp for the week bars and their gap, but no token holds it. The code uses 6 dp there, and also for the progress ring's stroke and the pager dots. With large text the ring grows so «٣/١٠» stays inside it.
+10. **A section tile that isn't ready** has a dashed `lineStrong` border (dashes and gaps of `space.4`), quiet colours and no tap. It also shows «قريبًا» as its line, as §6 says; A1 shows the name only, but the word tells everyone, not only those who notice the dashes.
+11. **ContinueCard** is in §6, but C1 says the القرآن tab has «no continue card», so it is not built. The تلاوة card's «أكمل من الصفحة n» carries reading on.

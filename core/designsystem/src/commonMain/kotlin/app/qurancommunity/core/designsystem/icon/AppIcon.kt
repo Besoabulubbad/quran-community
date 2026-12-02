@@ -13,7 +13,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.qurancommunity.core.designsystem.resources.Res
+import app.qurancommunity.core.designsystem.resources.ic_arrow_right
 import app.qurancommunity.core.designsystem.resources.ic_bell
+import app.qurancommunity.core.designsystem.resources.ic_bell_ring
 import app.qurancommunity.core.designsystem.resources.ic_book_open
 import app.qurancommunity.core.designsystem.resources.ic_book_open_text
 import app.qurancommunity.core.designsystem.resources.ic_bookmark
@@ -21,19 +23,20 @@ import app.qurancommunity.core.designsystem.resources.ic_bookmark_check_filled
 import app.qurancommunity.core.designsystem.resources.ic_check
 import app.qurancommunity.core.designsystem.resources.ic_chevron_down
 import app.qurancommunity.core.designsystem.resources.ic_chevron_left
-import app.qurancommunity.core.designsystem.resources.ic_chevron_right
 import app.qurancommunity.core.designsystem.resources.ic_chevron_up
 import app.qurancommunity.core.designsystem.resources.ic_circle_alert
 import app.qurancommunity.core.designsystem.resources.ic_circle_check
+import app.qurancommunity.core.designsystem.resources.ic_circle_user
 import app.qurancommunity.core.designsystem.resources.ic_circle_x
 import app.qurancommunity.core.designsystem.resources.ic_clock
 import app.qurancommunity.core.designsystem.resources.ic_compass
 import app.qurancommunity.core.designsystem.resources.ic_copy
 import app.qurancommunity.core.designsystem.resources.ic_door_open
 import app.qurancommunity.core.designsystem.resources.ic_download
-import app.qurancommunity.core.designsystem.resources.ic_ellipsis_vertical
+import app.qurancommunity.core.designsystem.resources.ic_ellipsis
 import app.qurancommunity.core.designsystem.resources.ic_external_link
 import app.qurancommunity.core.designsystem.resources.ic_flag
+import app.qurancommunity.core.designsystem.resources.ic_folder
 import app.qurancommunity.core.designsystem.resources.ic_gauge
 import app.qurancommunity.core.designsystem.resources.ic_grip_vertical
 import app.qurancommunity.core.designsystem.resources.ic_heart
@@ -59,6 +62,7 @@ import app.qurancommunity.core.designsystem.resources.ic_plus
 import app.qurancommunity.core.designsystem.resources.ic_quote
 import app.qurancommunity.core.designsystem.resources.ic_radio
 import app.qurancommunity.core.designsystem.resources.ic_refresh_cw
+import app.qurancommunity.core.designsystem.resources.ic_repeat
 import app.qurancommunity.core.designsystem.resources.ic_repeat_1
 import app.qurancommunity.core.designsystem.resources.ic_scale
 import app.qurancommunity.core.designsystem.resources.ic_search
@@ -66,57 +70,70 @@ import app.qurancommunity.core.designsystem.resources.ic_search_x
 import app.qurancommunity.core.designsystem.resources.ic_send
 import app.qurancommunity.core.designsystem.resources.ic_settings
 import app.qurancommunity.core.designsystem.resources.ic_share_2
+import app.qurancommunity.core.designsystem.resources.ic_shield_check
 import app.qurancommunity.core.designsystem.resources.ic_skip_back
 import app.qurancommunity.core.designsystem.resources.ic_skip_forward
+import app.qurancommunity.core.designsystem.resources.ic_sliders_horizontal
 import app.qurancommunity.core.designsystem.resources.ic_sparkles
 import app.qurancommunity.core.designsystem.resources.ic_sun
+import app.qurancommunity.core.designsystem.resources.ic_sun_moon
 import app.qurancommunity.core.designsystem.resources.ic_sunrise
 import app.qurancommunity.core.designsystem.resources.ic_sunset
 import app.qurancommunity.core.designsystem.resources.ic_timer
 import app.qurancommunity.core.designsystem.resources.ic_trash_2
 import app.qurancommunity.core.designsystem.resources.ic_user_round
 import app.qurancommunity.core.designsystem.resources.ic_users_round
+import app.qurancommunity.core.designsystem.resources.ic_video
 import app.qurancommunity.core.designsystem.resources.ic_volume_2
-import app.qurancommunity.core.designsystem.resources.ic_wheat
 import app.qurancommunity.core.designsystem.resources.ic_wifi_off
 import app.qurancommunity.core.designsystem.resources.ic_x
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Every icon the app uses, by meaning (DESIGN §7: Lucide only, one icon per meaning). Directional icons are drawn in
- * their left-to-right form and mirrored in right-to-left layouts, so they stay correct when English arrives (ADR 0014):
- * [Back] is `chevron-left` in English and `chevron-right` in Arabic, as DESIGN §2 requires.
+ * Every icon the app uses, by meaning (design v8 ICONS.md: Lucide only). A directional icon records the direction it
+ * is drawn for ([drawnFor]) and is mirrored in the other one, so it stays right when English arrives (ADR 0014):
+ * [Back] is `arrow-right`, drawn for Arabic (it points right = back) and mirrored in English. Media icons, search,
+ * volume and repeat never mirror; previous and next keep their right-to-left order, unmirrored (ICONS.md).
  */
-enum class AppIcon(internal val resource: DrawableResource, internal val mirrorInRtl: Boolean = false) {
+enum class AppIcon(internal val resource: DrawableResource, internal val drawnFor: LayoutDirection? = null) {
     // Navigation and direction
-    Back(Res.drawable.ic_chevron_left, mirrorInRtl = true),
-    Forward(Res.drawable.ic_chevron_right, mirrorInRtl = true),
+    Back(Res.drawable.ic_arrow_right, drawnFor = LayoutDirection.Rtl),
+    Forward(Res.drawable.ic_chevron_left, drawnFor = LayoutDirection.Rtl), // a row that opens something
     Expand(Res.drawable.ic_chevron_down),
     Collapse(Res.drawable.ic_chevron_up),
     Close(Res.drawable.ic_x),
-    More(Res.drawable.ic_ellipsis_vertical),
+    More(Res.drawable.ic_ellipsis),
     Reorder(Res.drawable.ic_grip_vertical),
     FullScreen(Res.drawable.ic_maximize),
     ExitFullScreen(Res.drawable.ic_minimize),
-    OpenExternal(Res.drawable.ic_external_link, mirrorInRtl = true),
+    OpenExternal(Res.drawable.ic_external_link, drawnFor = LayoutDirection.Ltr),
+
+    // The four tabs (design v8 ICONS.md)
+    TabDhikr(Res.drawable.ic_moon),
+    TabCommunity(Res.drawable.ic_message_circle),
+    TabQuran(Res.drawable.ic_book_open),
+    TabSettings(Res.drawable.ic_circle_user),
 
     // Home and hubs
     Profile(Res.drawable.ic_user_round),
     Settings(Res.drawable.ic_settings),
     Reminders(Res.drawable.ic_bell),
-    PortalDhikr(Res.drawable.ic_book_open),
-    PortalDiyaa(Res.drawable.ic_wheat),
-    PortalFurqan(Res.drawable.ic_scale),
+    ReminderSet(Res.drawable.ic_bell_ring),
+
+    // The sections on الذكر (ICONS.md): ادرس، الضياء، الفرقان
+    SectionStudy(Res.drawable.ic_door_open),
+    SectionDiyaa(Res.drawable.ic_sun),
+    SectionFurqan(Res.drawable.ic_scale),
     MushafAndListening(Res.drawable.ic_book_open_text),
-    Doors(Res.drawable.ic_door_open),
     Community(Res.drawable.ic_users_round),
-    Collections(Res.drawable.ic_bookmark),
+    Collections(Res.drawable.ic_folder),
     Live(Res.drawable.ic_radio),
 
     // Mushaf, ayah and study
     Index(Res.drawable.ic_list),
     Search(Res.drawable.ic_search),
+    SearchOptions(Res.drawable.ic_sliders_horizontal),
     NoResults(Res.drawable.ic_search_x),
     Save(Res.drawable.ic_bookmark),
     Saved(Res.drawable.ic_bookmark_check_filled),
@@ -127,9 +144,10 @@ enum class AppIcon(internal val resource: DrawableResource, internal val mirrorI
     // Listening
     Play(Res.drawable.ic_play), // media play never mirrors; only chevrons, arrows and skip do (DESIGN §7)
     Pause(Res.drawable.ic_pause),
-    PlayFromHere(Res.drawable.ic_list_start, mirrorInRtl = true),
-    Previous(Res.drawable.ic_skip_back, mirrorInRtl = true),
-    Next(Res.drawable.ic_skip_forward, mirrorInRtl = true),
+    PlayFromHere(Res.drawable.ic_list_start, drawnFor = LayoutDirection.Ltr),
+    Previous(Res.drawable.ic_skip_forward), // right-to-left order, never mirrored
+    Next(Res.drawable.ic_skip_back),
+    Repeat(Res.drawable.ic_repeat),
     RepeatOne(Res.drawable.ic_repeat_1),
     Reciter(Res.drawable.ic_mic),
     ListenToWord(Res.drawable.ic_volume_2),
@@ -144,7 +162,9 @@ enum class AppIcon(internal val resource: DrawableResource, internal val mirrorI
     Like(Res.drawable.ic_heart),
     Reply(Res.drawable.ic_message_circle),
     Report(Res.drawable.ic_flag),
-    Send(Res.drawable.ic_send, mirrorInRtl = true),
+    Send(Res.drawable.ic_send, drawnFor = LayoutDirection.Ltr),
+    Video(Res.drawable.ic_video),
+    Moderators(Res.drawable.ic_shield_check),
     Photo(Res.drawable.ic_image),
 
     // Moon and place
@@ -157,7 +177,9 @@ enum class AppIcon(internal val resource: DrawableResource, internal val mirrorI
     ThemeLight(Res.drawable.ic_sun),
     ThemeDark(Res.drawable.ic_moon),
     ThemeSystem(Res.drawable.ic_monitor),
-    SignOut(Res.drawable.ic_log_out, mirrorInRtl = true),
+    SignOut(Res.drawable.ic_log_out, drawnFor = LayoutDirection.Ltr),
+    Account(Res.drawable.ic_circle_user),
+    Appearance(Res.drawable.ic_sun_moon),
     Edit(Res.drawable.ic_pencil),
     Delete(Res.drawable.ic_trash_2),
     Add(Res.drawable.ic_plus),
@@ -178,7 +200,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val mirrorI
  */
 @Composable
 fun Icon(icon: AppIcon, contentDescription: String?, tint: Color, size: Dp, modifier: Modifier = Modifier) {
-    val mirror = icon.mirrorInRtl && LocalLayoutDirection.current == LayoutDirection.Rtl
+    val mirror = icon.drawnFor != null && icon.drawnFor != LocalLayoutDirection.current
     Image(
         painter = painterResource(icon.resource),
         contentDescription = null,
