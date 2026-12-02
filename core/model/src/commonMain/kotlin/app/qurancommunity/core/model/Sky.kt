@@ -146,3 +146,22 @@ sealed interface NotableMoment {
     /** اقتران القمر بكوكب: within 3°, both up in a dark sky at the place; [at] is the closest visible moment. */
     data class MoonNearPlanet(override val at: Instant, val planet: Planet, val separation: Double) : NotableMoment
 }
+
+/** A country of the city list: its Arabic name (always present) and its Latin one. */
+data class Country(val code: String, val name: String, val latinName: String)
+
+/**
+ * A place from the offline city list (GeoNames, 15,000 people or more; owner, 2026-12-02). [name] is the Arabic name
+ * where GeoNames has one, otherwise the usual Latin name ([hasArabicName] says which); [region] is the province or
+ * state in the same way. [timeZone] is an IANA id.
+ */
+data class City(
+    val id: Long,
+    val name: String,
+    val latinName: String,
+    val hasArabicName: Boolean,
+    val country: Country,
+    val region: String?,
+    val place: Place,
+    val timeZone: String,
+)
