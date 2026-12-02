@@ -110,7 +110,11 @@ interface QuranSearch {
      * Smart search (design v8, docs/specs/search-rules.md §5): the narrowest step of the ladder that finds something,
      * with the count at every step. Supersedes [words] and [advanced], which go when the screens move to v8.
      */
-    suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran): AppResult<SmartResult>
+    suspend fun smart(
+        text: String,
+        scope: SearchScope = SearchScope.Quran,
+        typing: Boolean = false,
+    ): AppResult<SmartResult>
 
     /** Manual search, the «البحث المتقدم» sheet (search-rules §6): no widening. */
     suspend fun manual(query: ManualQuery): AppResult<ManualResult>
@@ -140,8 +144,8 @@ internal class IndexedQuranSearch(
         return engineLock.withLock { engine ?: SmartSearchEngine(SearchVocabulary(ayahs)).also { engine = it } }
     }
 
-    override suspend fun smart(text: String, scope: SearchScope): AppResult<SmartResult> =
-        withContext(dispatchers.default) { runCatchingApp { engine().smart(text, scope) } }
+    override suspend fun smart(text: String, scope: SearchScope, typing: Boolean): AppResult<SmartResult> =
+        withContext(dispatchers.default) { runCatchingApp { engine().smart(text, scope, typing) } }
 
     override suspend fun manual(query: ManualQuery): AppResult<ManualResult> =
         withContext(dispatchers.default) { runCatchingApp { engine().manual(query) } }

@@ -55,7 +55,8 @@ Let `q` be a typed word and `t` a text word, both normalised (`t` through its va
   - Examples: «صبر» matches صبر، الصبر، بالصبر، صبرا، صبرهم، فاصبر is **not** a match (اصبر ≠ صبر), and neither is صبروا (وا is not an attached pronoun).
 - **W3, all forms (step 3).** Let L(`q`) be the lemmas of every text word in the Quran that matches `q` by W2. `t` matches if it matches by W2, or its lemma is in L(`q`).
 - **W4, root (step 4).** Let R(`q`) be the roots of every text word that matches `q` by W3. `t` matches if it matches by W3, or its root is in R(`q`).
-- **W5, near spelling (step 5).** For a typed word of 4 or more letters, the candidates are the distinct normalised text words at Levenshtein distance exactly 1 (one letter wrong, missing or extra). `t` matches if it matches by W2 any candidate. Words shorter than 4 letters are not corrected.
+- **W5, near spelling (step 5).** For a typed word of 4 or more letters, the **candidates** are the distinct spellings of the Quran's words (every drawing, §2) at Levenshtein distance exactly 1: one letter wrong, missing or extra. They are ordered by how many words are spelled so, most first, then by their letters. `t` matches if it matches any candidate by W2. Words shorter than 4 letters are never corrected.
+- **Wp, a partial last word (while typing).** Let `b` be the typed word's bare form as in W2 (at least 2 letters). `t` matches if `t` = p + a + x, with p and a as in W2, and x **starts with** `b`. So «والصل» finds «والصلاة» before it is finished.
 
 By construction, W1 ⊆ W2 ⊆ W3 ⊆ W4 for the same `q` and `t`.
 
@@ -73,12 +74,12 @@ For a query of words `q1…qn` (n ≥ 1):
 
 - The engine runs the steps in order and **stops at the first step with at least one ayah**.
 - For n = 1, steps 1 and 2 differ only in the affixes.
-- Step 5 runs only if steps 1–4 found nothing, and only if at least one word is corrected. Otherwise the result is **nothing found**.
+- **Step 5** runs only if steps 1–4 found nothing and the query is not quoted. A word is **corrected** when W4 finds it nowhere in the whole Quran and it has at least one candidate; every other word keeps W2. If no word is corrected, the result is **nothing found**. The result names, for each corrected word, its candidates in order («هل تقصد: الأنهار؟» shows the first).
 - **Quoted queries** stop after step 1.
-- **Partial last word (live typing):** while the reader is still typing, the last word also matches any text word that *starts with* it (after the W2 prefixes and article). This applies at step 2 and above; step 1 stays exact.
+- **Partial last word (live typing):** while the reader is still typing, the last word matches by W2 or Wp at step 2, and W3 and W4 widen from those matches. Step 1 stays exact, and the last word is never corrected at step 5 (it is not finished).
 - **The result reports:**
   - the step used and its ayahs;
-  - the ayah count at **every** step 1–4, whichever step was used, so the chips can show the step used, the narrower and the wider one (a quoted query reports step 1 only);
+  - the ayah count at **every** step 1–4, whichever step was used, so the chips can show the step used, the narrower and the wider one (a quoted query reports step 1 only), and step 5's count when it ran;
   - the corrected words (step 5);
   - the words dropped by the 10-word limit.
 - **Places:** for one-word queries, the number of highlighted words.
