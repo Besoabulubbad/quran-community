@@ -133,7 +133,7 @@ data class MiniPlayerActions(
  * owner kept (ADR 0018).
  *
  * The design shows the surah repeat state as `repeat` in `accent`; on `inverse` that is 1.9:1 (light) and 1.7:1
- * (dark), under the 3:1 icons need, so `accentSoft` is used (8.1 and 7.0) until the designer answers
+ * (dark), under the 3:1 icons need, so it is `accentSoft` (8.1 and 7.0), decided by the owner
  * (docs/design-requests.md §9).
  */
 @Composable
