@@ -114,6 +114,8 @@ val verifyQuranSources = tasks.register("verifyQuranSources") {
 
 tasks.named("check") { dependsOn(verifyQuranSources) }
 
+val searchProof = providers.gradleProperty("searchProof").map(String::toBoolean).orElse(false)
+
 // QpcCorpusTest checks the real page fonts when QPC_WOFF_DIR names a folder of them (never committed, ADR 0013).
 val qpcWoffDir = providers.environmentVariable("QPC_WOFF_DIR").orElse("")
 tasks.withType<Test>().configureEach {
@@ -123,4 +125,15 @@ tasks.withType<Test>().configureEach {
     // from the build cache is reused only while these files are unchanged.
     inputs.dir(layout.projectDirectory.dir("sources")).withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("quranSources")
+    // The whole-Quran search proofs take minutes. They run with -PsearchProof=true: in CI when a PR touches the search,
+    // its rules, the Quran sources or the database build, and on every merge to main (.github/workflows). The fast
+    // golden and rule tests always run.
+    inputs.property("searchProof", searchProof)
+    if (!searchProof.get()) {
+        filter {
+            excludeTestsMatching("app.qurancommunity.core.quran.search.SearchDifferentialTest")
+            excludeTestsMatching("app.qurancommunity.core.quran.search.SmartSearchDifferentialTest")
+            excludeTestsMatching("app.qurancommunity.core.quran.search.ReferenceExhaustiveTest")
+        }
+    }
 }
