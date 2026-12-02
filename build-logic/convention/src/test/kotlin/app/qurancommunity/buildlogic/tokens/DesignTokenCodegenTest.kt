@@ -20,46 +20,52 @@ class DesignTokenCodegenTest {
     @Test
     fun `dimensions come straight from the token file`() {
         val dims = files.getValue("Dimensions.kt")
-        assertTrue("val s16: Dp = 16.dp" in dims, dims)
-        assertTrue("val r24: Dp = 24.dp" in dims)
-        assertTrue("val touch: Dp = 44.dp" in dims)
-        assertTrue("val hairline: Dp = 1.dp" in dims)
+        assertTrue("val s16: Dp = 16.dp" in dims, dims) // numeric space keys become s16
+        assertTrue("val screenPadding: Dp = 16.dp" in dims) // layout
+        assertTrue("val pill: Dp = 999.dp" in dims) // radius
+        assertTrue("val touchMin: Dp = 48.dp" in dims) // size
+        assertTrue("val hairline: Dp = 1.dp" in dims) // border
     }
 
     @Test
-    fun `both themes produce a palette with the same roles`() {
+    fun `both themes produce a palette with the same roles, alpha included`() {
         val palette = files.getValue("Palette.kt")
         assertTrue("val LightPalette: AppPalette" in palette)
         assertTrue("val DarkPalette: AppPalette" in palette)
-        assertTrue("bg = Color(0xFF141B2D)," in palette, "night.bg light") // night looks the same in both modes
-        assertTrue("indigo = Color(0xFF2F4A7A)," in palette)
+        assertTrue("accent = Color(0xFF2F4A7A)," in palette, palette)
+        assertTrue("scrim = Color(0x661D1C1A)," in palette) // #1D1C1A66: alpha moves to the front
+        assertTrue("object MoonColors {" in palette && "val lit: Color = Color(0xFFF1E9D2)" in palette)
+        assertTrue("\$note" !in palette, "notes are documentation, not tokens")
     }
 
     @Test
     fun `text roles keep font, size, weight and line height`() {
         val text = files.getValue("TextRoles.kt")
-        assertTrue("val body: TextRoleSpec = TextRoleSpec(FontRole.Ui, 16f, 400, 1.9f)" in text, text)
-        assertTrue("val quranBody: TextRoleSpec = TextRoleSpec(FontRole.Quran, 22f, 400, 2.15f)" in text)
-        assertTrue("    quranBody = TextRoles.quranBody.style(ui, quran)," in text, "every role gets a ready style")
+        assertTrue("val body: TextRoleSpec = TextRoleSpec(FontRole.Ui, 15f, 400, 1.6f)" in text, text)
+        assertTrue("val title: TextRoleSpec = TextRoleSpec(FontRole.Ui, 18f, 500, 1.4f)" in text)
+        // The card Quran font is drawn with Digital Khatt (ADR 0013, ADR 0018); no weight means 400.
+        assertTrue("val quranCard: TextRoleSpec = TextRoleSpec(FontRole.Quran, 18f, 400, 2.15f)" in text)
+        assertTrue("val verseNumber: TextRoleSpec = TextRoleSpec(FontRole.Ui, 13f, 400, 0f)" in text) // the font's own
+        assertTrue("    quranCard = TextRoles.quranCard.style(ui, quran)," in text, "every role gets a ready style")
     }
 
     @Test
     fun `motion has durations and easings`() {
         val motion = files.getValue("Motion.kt")
-        assertTrue("const val page: Int = 320" in motion, motion)
+        assertTrue("const val sheet: Int = 280" in motion, motion)
         assertTrue("val standard: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)" in motion)
-        assertTrue("const val cardPressScale: Float = 0.98f" in motion)
+        assertTrue("reducedMotion" !in motion, "prose is not generated")
     }
 
     @Test
     fun `refuses a colour that is not hex`() {
-        val broken = realTokens.replace("\"#141B2D\"", "\"navy\"")
+        val broken = realTokens.replace("\"#2F4A7A\"", "\"navy\"")
         assertFailsWith<IllegalArgumentException> { DesignTokenCodegen.generate(broken) }
     }
 
     @Test
-    fun `refuses a weight the design does not allow`() {
-        val broken = realTokens.replaceFirst("\"weight\": 400", "\"weight\": 500")
+    fun `refuses a weight the design does not use`() {
+        val broken = realTokens.replaceFirst("\"weight\": 500", "\"weight\": 700")
         assertFailsWith<IllegalArgumentException> { DesignTokenCodegen.generate(broken) }
     }
 }
