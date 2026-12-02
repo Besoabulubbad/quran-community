@@ -1,6 +1,7 @@
 # 0006 — Community: review by default, trust granted by moderators, roles as data
 
 - **Status:** accepted
+- **Later change:** Amended by [0022](0022-design-v8.md): live comments appear at once and are moderated live; trust is granted automatically at «مشارك فاعل»; one-tap moderation; full threads kept
 - **Date:** 2026-11-26
 - **Deciders:** Mohammad Abu Lubad, Claude
 - **Tags:** community, security, moderation

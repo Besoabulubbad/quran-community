@@ -14,8 +14,8 @@ All taken on 2026-11-26, one question at a time; each has an ADR. Per-screen dec
 
 | Area | Decision | ADR |
 |---|---|---|
-| Design | `design/` (v7) binding as the UI; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md) |
-| Scope | First APK ships every designed area, including Live, Community, Admin, plus widgets, the notification player, the moderators' inbox and live details (v7) | [0002](adr/0002-first-apk-scope.md), [0018](adr/0018-design-v7.md) |
+| Design | `design/` (v8) binding as the UI; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md), [0022](adr/0022-design-v8.md) |
+| Scope | First APK ships every designed area, including Live, Community, Admin, plus widgets, the notification player, the moderators' inbox, live details (v7), the live room, rich questions, the moderator suite and the القرآن widget (v8) | [0002](adr/0002-first-apk-scope.md), [0018](adr/0018-design-v7.md) |
 | Quran assets | QUL page fonts, layout and data committed to the repo, credited | [0004](adr/0004-quran-assets-in-repo.md) |
 | Backend | Firebase on Blaze, Cloud Functions, push for live, posts, replies, updates, announcements | [0005](adr/0005-firebase-blaze-push-notifications.md) |
 | Community | Review by default, trust granted by moderators, roles as data, points and grades | [0006](adr/0006-community-users-and-permissions.md) |
@@ -99,21 +99,21 @@ Through a temporary local call (the secret stays on the owner's machine), fetch 
 
 ### Phase 5: design-system components
 
-Rebuilt on **design v7** (ADR 0018): the token generator moves from `design/archive/v5/tokens.json` to v7's `design/tokens.json`, then every component in `design/DESIGN-SYSTEM.md` §6 and §10 (TabBar, MiniPlayer with play scope and sleep timer, AyahSheet, VerseCard, SearchField and the six search types, spelling forms, TilawaCard, WeekStrip, MoonRow, SectionTiles, PostCard, LiveRow and LiveBanner, ModeratorInbox, the الضياء blocks, Admin form parts, banners, prompts, widget layouts), each with KDoc, previews and the screenshot matrix (light/dark × 100%/130%/200% × two widths).
+Rebuilt on **design v8** (ADR 0018, ADR 0022): the token generator moves from `design/archive/v5/tokens.json` to v7's `design/tokens.json`, then every component in `design/DESIGN-SYSTEM.md` §6 and §10 (TabBar, MiniPlayer with play scope and sleep timer, AyahSheet, VerseCard, SearchField with the SmartLine and the manual sheet (SEARCH-ENGINE.md), ReaderTopBar, SurahBand, PageBar, TilawaCard, WeekStrip, MoonRow, SectionTiles, LiveNowCard, LiveRoom, LiveComment, CommentComposer, VerseChip, VersePicker, QuestionCard, Thread (full threads), AnswerCard, the rich Compose, GradeBadge, ModeratorInbox, the moderator components (AdminRow, QueueCard, ReasonSheet, FormField, Stepper, DayPicker) and the one-tap moderation menu, the الضياء blocks, Admin form parts, banners, prompts, widget layouts), each with KDoc, previews and the screenshot matrix (light/dark × 100%/130%/200% × two widths).
 
 **Exit:** every component's screenshots approved; Konsist confirms no Material outside `core:designsystem`.
 
 ### Phase 6: offline screens
 
-The v7 structure (ADR 0018): four tabs, each with its own back stack, and the mini player everywhere. In this order, each a PR that meets the quality bar: the tab shell and mini player; الذكر (تلاوة card with its own memory and the sun-based reminders, the week, the moon row, تذكرة, section tiles); the Moon page; القرآن (search with the six types and spelling forms, continue reading, the index, مجموعاتي and a collection); the Reader (printed pages, pinch to zoom, full screen, the AyahSheet; word tap off for now); ادرس and the door pages, «كل الآيات», الحكمة; الضياء (hub and 11 stations); الإعدادات (local parts, وقتي مع القرآن); first launch (F1). «أوقات التسبيح» lands when designed. Word study and ayah study wait for their entry points.
+The v8 structure (ADR 0018, ADR 0022): four tabs, each with its own back stack, and the mini player everywhere. In this order, each a PR that meets the quality bar: the tab shell and mini player; الذكر (تلاوة card with its own memory and the sun-based reminders, the week, the moon row, تذكرة, section tiles); the Moon page; القرآن (the search engine of SEARCH-ENGINE.md, smart and manual, live while typing; the index); the Reader (surah band, printed pages, pinch to zoom, full screen, whole-ayah selection and the AyahSheet); ادرس and its «موضوعات», «كل الآيات», الحكمة; الضياء (hub and 11 stations); الإعدادات (local parts, مجموعاتي and a collection without sign-in, وقتي مع القرآن); first launch (F1). «أوقات التسبيح» lands when designed. Word study and ayah study wait for their entry points.
 
 **Exit:** all offline screens merged; the app is usable without any network.
 
 ### Phase 7: Firebase backend
 
 - The owner creates the Firebase project `quran-community` on Blaze with a budget alert; Google sign-in; the API key restricted to the package and signing fingerprint.
-- Firestore schema and **security rules** with emulator tests (users, posts, threads, reviews, reports, points log, roles, trust grants, saved, lives and schedules, videos, feedback, `app/latest`).
-- Cloud Functions (TypeScript, tested in the emulator): permission claims, points and grades, review-queue and report pushes, post and reply pushes, scheduled live pushes, announcements with rate limits, account deletion, update push.
+- Firestore schema and **security rules** with emulator tests (users, posts, threads with full replies, «مفيد», reviews, reports, points log, roles, trust grants, saved, lives and schedules, live comments, moderator messages, videos, feedback, audit log, `app/latest`). Nothing is written without sign-in (ADR 0022).
+- Cloud Functions (TypeScript, tested in the emulator): permission claims, points and grades (accepted post, best answer, «مفيد»), automatic trust at «مشارك فاعل» (ADR 0022), one-tap moderation actions with the audit log, live comments (slow mode, mute, hide on reports, deletion of texts when a live ends), zero-result search words (ADR 0020), review-queue and report pushes, post and reply pushes, scheduled live pushes, announcements with rate limits, account deletion, update push.
 - The owner-bootstrap script (sets the owner role once).
 
 **Exit:** rules and functions tests pass in CI; a deploy from CI succeeds; a member cannot publish, edit others' content, set points or set roles (tests).

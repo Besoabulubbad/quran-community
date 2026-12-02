@@ -1,6 +1,6 @@
 # UX strategy: design now, keep improving after release
 
-The v7 design was not tested with users before handoff, by the owner's choice. It is the design team's best judgement, checked against all 79 v5 screens and the reading and contrast audit. **After release, we keep improving it with real use.** This file is that plan, and the code must be built to support it (see §4).
+The v8 design was not tested with users before handoff, by the owner's choice. It is the design team's best judgement, checked against all 79 v5 screens and the reading and contrast audit. **After release, we keep improving it with real use.** This file is that plan, and the code must be built to support it (see §4).
 
 ## 1. Who it is for
 
@@ -25,8 +25,8 @@ Counted from the app opening on الذكر. These are the targets to measure aft
 | 5 | Pause or skip the recitation | Mini player (any screen), widget or notification | 1 |
 | 6 | Save an ayah | Tap ayah → احفظ → tick | 2–3 |
 | 7 | Ask about an ayah | Tap ayah → اسأل عنها → write → send | 3 (+ sign-in once) |
-| 8 | See how a word is written across the Quran | Search the word → spelling forms | 2 |
-| 9 | Find the next live and set a reminder | المجتمع → banner or البثوث → ذكّرني | 2–3 |
+| 8 | Find verses with several words («انهار جنه») | Search → type → results (smart widening) | 2 |
+| 9 | Join the live comments | المجتمع (opens on البثوث) → «ادخل البث» | 2 |
 | 10 | Message the moderators | المجتمع → المشرفون → write → send | 3 |
 
 ## 3. Where we are least sure
@@ -37,8 +37,8 @@ These were decided by judgement and are built as swappable variants (§4).
 |---|---|---|
 | الذكر card order | Search → تلاوة → week → moon → تذكرة → tiles | تذكرة before the week; week folded into the تلاوة card |
 | AyahSheet | استمع filled, then من هنا, احفظ, شارك, انسخ | احفظ second; «اسأل» as a sixth tile |
-| Search results | Spelling forms, then grouped by surah | One flat list in Mushaf order, forms as a filter only |
-| المجتمع default | Opens on النقاش | Opens on البثوث when a live is on now |
+| Search results | Mushaf order, surah chips from 10 results | Grouped by surah always; or «الأقرب أولًا» as default |
+| المجتمع default | Opens on البثوث | Opens on النقاش when no live is on today |
 | Search placement | A field on الذكر and القرآن | A search icon in every tab's top bar |
 
 ## 4. What the code must support from day one
@@ -49,7 +49,8 @@ These were decided by judgement and are built as swappable variants (§4).
    - `player_action` (play, pause, next, previous, repeat, speed)
    - `tab_opened` (which tab), `dhikr_card_tapped` (which card), `section_opened`
    - `tilawa_page_read`, `tilawa_finished`, `tilawa_reminder_opened`
-   - `spelling_form_tapped`
+   - `search_step` (which widening step was used), `search_step_chip_tapped`, `search_manual_used`
+   - `live_room_opened`, `live_comment_sent`, `answer_marked_best`, `helpful_tapped`, `verse_picker_used` (how many verses)
    - `widget_tapped` (which widget), `notification_opened` (which channel), `media_control` (source: app, notification, lock screen, headset)
    - `moderator_message_sent`, `sign_in_prompt_shown`, `sign_in_completed`
    - `live_reminder_set`, `live_opened`, `video_played`

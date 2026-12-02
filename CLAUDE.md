@@ -9,7 +9,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ## Before you change anything
 
 1. Read [docs/plan.md](docs/plan.md) and the ADR index [docs/adr/README.md](docs/adr/README.md). Accepted ADRs are binding; if a change contradicts one, stop and propose a superseding ADR.
-2. Read the design (v7, ADR 0018): `design/DESIGN-SYSTEM.md` (strict), `design/SCREENS.md`, `design/DECISIONS.md`, `design/UX-STRATEGY.md`, `design/ICONS.md`, `design/COPY.md`, and our per-screen decisions in [docs/specs/screens.md](docs/specs/screens.md). The design is the UI; product decisions in the ADRs win over it (ADR 0018–0020). The design wins over screenshots; data wins over both.
+2. Read the design (v8, ADR 0018, ADR 0022): `design/DESIGN-SYSTEM.md` (strict), `design/SCREENS.md`, `design/SEARCH-ENGINE.md`, `design/DECISIONS.md`, `design/UX-STRATEGY.md`, `design/ICONS.md`, `design/COPY.md`, and our per-screen decisions in [docs/specs/screens.md](docs/specs/screens.md). The design is the UI; product decisions in the ADRs win over it (ADR 0018–0022). The design wins over screenshots; data wins over both.
 3. For any library, follow its **official documentation for the version pinned** in `gradle/libs.versions.toml`. Use Context7 (`.mcp.json`) for version-exact docs. Do not rely on memory for APIs.
 
 ## Non-negotiable rules
