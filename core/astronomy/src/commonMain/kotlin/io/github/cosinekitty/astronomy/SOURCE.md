@@ -15,4 +15,6 @@
 
 Against the US Naval Observatory data published with Astronomy Engine (`generate/riseset/riseset.txt`, `generate/moonphase/moonphases.txt`, copied into `src/androidHostTest/resources/usno`): 5,909 Sun and Moon rise and set times at 15 places, 5,907 within 1 minute and all within 1.2 (USNO rounds to whole minutes); 1,534 moon quarters since 1800, all within 1.4 minutes. A spot check runs the same on iOS.
 
+Against NASA's lunar eclipse catalogue 2001–2100 and local solar eclipse contacts (Fred Espenak; `generate/eclipse/le2001.html` and `local_solar_eclipse.txt`, copied into `src/androidHostTest/resources/nasa`): all 143 partial and total lunar eclipses within 1.5 minutes of greatest eclipse and 2 minutes of each duration; every published solar contact within 1 minute (`MoonPageReferenceTest`).
+
 To update: replace `astronomy.kt` from upstream, re-apply the three patches, update the commit above, and run the tests.

@@ -2,11 +2,16 @@ package app.qurancommunity.core.astronomy
 
 import app.qurancommunity.core.model.Culmination
 import app.qurancommunity.core.model.HorizonEvent
+import app.qurancommunity.core.model.LunarMonth
 import app.qurancommunity.core.model.LunarNight
+import app.qurancommunity.core.model.MonthNight
 import app.qurancommunity.core.model.MoonDay
+import app.qurancommunity.core.model.MoonPath
 import app.qurancommunity.core.model.MoonPhaseName
 import app.qurancommunity.core.model.MoonState
 import app.qurancommunity.core.model.Place
+import app.qurancommunity.core.model.RiseDelay
+import app.qurancommunity.core.model.SkyPosition
 import app.qurancommunity.core.model.SunDay
 import io.github.cosinekitty.astronomy.Aberration
 import io.github.cosinekitty.astronomy.Body
@@ -28,6 +33,9 @@ import io.github.cosinekitty.astronomy.searchRiseSet
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.time.Instant
 
 /**
@@ -41,6 +49,25 @@ interface Sky {
 
     /** «الليلة n» at [at] for [place]; null where the sun does not set (polar summer), so the rule cannot apply. */
     fun lunarNight(place: Place, at: Instant): LunarNight?
+
+    /** Where the moon stands now, seen from [place] (refraction included). */
+    fun moonPosition(place: Place, at: Instant): SkyPosition
+
+    /** The passage the moon is on at [at], or the next one if it is down, sampled every [stepMinutes]. */
+    fun moonPath(place: Place, at: Instant, stepMinutes: Int = DEFAULT_STEP_MINUTES): MoonPath
+
+    /** The first conjunction (new moon) after [after]. */
+    fun nextNewMoon(after: Instant): Instant
+
+    /** Every night of the lunar month [at] falls in, by «الليلة n»; null where the rule cannot apply. */
+    fun lunarMonth(place: Place, at: Instant): LunarMonth?
+
+    /** The next [count] moonrises from [from], each with how much later it comes than the one before. */
+    fun riseDelays(place: Place, from: Instant, count: Int): List<RiseDelay>
+
+    companion object {
+        const val DEFAULT_STEP_MINUTES = 10
+    }
 }
 
 /** [Sky] on Astronomy Engine. */
@@ -113,6 +140,87 @@ class EngineSky : Sky {
         null
     }
 
+    override fun moonPosition(place: Place, at: Instant): SkyPosition {
+        val hor = position(Body.Moon, place.observer(), at.toTime())
+        return SkyPosition(at, hor.azimuth, hor.altitude)
+    }
+
+    override fun moonPath(place: Place, at: Instant, stepMinutes: Int): MoonPath {
+        val observer = place.observer()
+        val time = at.toTime()
+        val up = position(Body.Moon, observer, time).altitude > 0
+        val rise = if (up) {
+            searchRiseSet(Body.Moon, observer, Direction.Rise, time, -PATH_SEARCH_DAYS)
+        } else {
+            searchRiseSet(Body.Moon, observer, Direction.Rise, time, PATH_SEARCH_DAYS)
+        }
+        val set = searchRiseSet(Body.Moon, observer, Direction.Set, rise ?: time, PATH_SEARCH_DAYS)
+        if (rise == null || set == null) return MoonPath(null, null, null, null, emptyList())
+        val step = stepMinutes * MINUTE
+        val times = generateSequence(rise) { it.addDays(step) }.takeWhile { it.ut < set.ut }.toList() + set
+        val highest = searchHourAngle(Body.Moon, observer, 0.0, rise).takeIf { it.time.ut < set.ut }
+        return MoonPath(
+            rise = HorizonEvent(rise.toInstant(), position(Body.Moon, observer, rise).azimuth),
+            set = HorizonEvent(set.toInstant(), position(Body.Moon, observer, set).azimuth),
+            highest = highest?.let { Culmination(it.time.toInstant(), it.hor.altitude) },
+            riseAngle = riseAngle(observer, rise),
+            points = times.map { t ->
+                position(Body.Moon, observer, t).let { SkyPosition(t.toInstant(), it.azimuth, it.altitude) }
+            },
+        )
+    }
+
+    /**
+     * The angle between the path and the horizon at rise, from the climb over the first two minutes of the true path
+     * (no refraction, which bends the view near the horizon but not the path).
+     */
+    private fun riseAngle(observer: Observer, rise: Time): Double {
+        val a = position(Body.Moon, observer, rise, Refraction.None)
+        val b = position(Body.Moon, observer, rise.addDays(2 * MINUTE), Refraction.None)
+        var dAz = b.azimuth - a.azimuth
+        if (dAz > FULL_TURN / 2) dAz -= FULL_TURN
+        if (dAz < -FULL_TURN / 2) dAz += FULL_TURN
+        return atan2(b.altitude - a.altitude, abs(dAz)) * DEGREES_PER_RADIAN
+    }
+
+    override fun nextNewMoon(after: Instant): Instant =
+        checkNotNull(searchMoonPhase(0.0, after.toTime(), SYNODIC_SEARCH)).toInstant()
+
+    override fun lunarMonth(place: Place, at: Instant): LunarMonth? {
+        val night = lunarNight(place, at) ?: return null
+        val observer = place.observer()
+        return try {
+            val conjunction = Time.fromMillisecondsSince1970(night.conjunction.toEpochMilliseconds())
+            val next = checkNotNull(searchMoonPhase(0.0, conjunction.addDays(1.0), SYNODIC_SEARCH))
+            val nextFirst = firstNight(observer, next)
+            val nights = mutableListOf<MonthNight>()
+            var began = Time.fromMillisecondsSince1970(night.monthBegan.toEpochMilliseconds())
+            while (began.ut < nextFirst.ut - MINUTE) {
+                val moon = moon(began.toInstant())
+                nights += MonthNight(nights.size + 1, began.toInstant(), moon.litFraction, moon.phase)
+                began = sunsetAfter(observer, began)
+            }
+            LunarMonth(night.conjunction, next.toInstant(), nights)
+        } catch (_: NoSunset) {
+            null
+        }
+    }
+
+    override fun riseDelays(place: Place, from: Instant, count: Int): List<RiseDelay> {
+        val observer = place.observer()
+        var previous = searchRiseSet(Body.Moon, observer, Direction.Rise, from.toTime(), -PATH_SEARCH_DAYS)
+            ?: return emptyList()
+        val result = mutableListOf<RiseDelay>()
+        while (result.size < count) {
+            val rise = searchRiseSet(Body.Moon, observer, Direction.Rise, previous.addDays(MINUTE), PATH_SEARCH_DAYS)
+                ?: break
+            val delay = (rise.ut - previous.ut - 1.0) * MINUTES_PER_DAY
+            result += RiseDelay(HorizonEvent(rise.toInstant(), position(Body.Moon, observer, rise).azimuth), delay)
+            previous = rise
+        }
+        return result
+    }
+
     /** The rule can't be applied here: no sunset (or no conjunction found) where one is needed. */
     private class NoSunset : Exception()
 
@@ -161,9 +269,9 @@ class EngineSky : Sky {
         return if (info.time.ut < end.ut) Culmination(info.time.toInstant(), info.hor.altitude) else null
     }
 
-    private fun position(body: Body, observer: Observer, time: Time) =
+    private fun position(body: Body, observer: Observer, time: Time, refraction: Refraction = Refraction.Normal) =
         equator(body, time, observer, EquatorEpoch.OfDate, Aberration.Corrected)
-            .let { horizon(time, observer, it.ra, it.dec, Refraction.Normal) }
+            .let { horizon(time, observer, it.ra, it.dec, refraction) }
 
     private fun phaseName(angle: Double): MoonPhaseName {
         val index = (((angle + HALF_SECTOR) % FULL_TURN) / SECTOR).toInt()
@@ -188,5 +296,8 @@ class EngineSky : Sky {
         const val HALF_DAY = 0.5
         const val EVENINGS_TO_TRY = 4
         const val SYNODIC_SEARCH = 35.0
+        const val PATH_SEARCH_DAYS = 2.0
+        const val MINUTES_PER_DAY = 1440.0
+        const val DEGREES_PER_RADIAN = 180.0 / PI
     }
 }
