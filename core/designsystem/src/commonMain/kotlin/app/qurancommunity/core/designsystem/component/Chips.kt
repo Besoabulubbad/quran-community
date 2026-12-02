@@ -129,22 +129,29 @@ fun SegmentedControl(
     }
 }
 
-/** What a [Tag] marks: the accent kind, or «تأمّل» (design v8 §2, §6). */
-enum class TagKind { Accent, Reflect }
+/** What a [Tag] marks: the accent kind, «تأمّل», or the «مشرف» tag on `inverse` (design v8 §2, §6). */
+enum class TagKind { Accent, Reflect, Inverse }
 
-/** A tag or badge (design v8 §6): a `pill` of `accentTint` with `accent` text; «تأمّل» uses `reflectTint`. */
+/**
+ * A tag or badge (design v8 §6): a `pill` of `accentTint` with `accent` text; «تأمّل» uses `reflectTint`, «مشرف»
+ * `inverse`. An optional [icon] leads («أفضل رد» with a check).
+ */
 @Composable
-fun Tag(text: String, modifier: Modifier = Modifier, kind: TagKind = TagKind.Accent) {
+fun Tag(text: String, modifier: Modifier = Modifier, kind: TagKind = TagKind.Accent, icon: AppIcon? = null) {
     val colors = AppTheme.colors
     val (fill, content) = when (kind) {
         TagKind.Accent -> colors.accentTint to colors.accent
         TagKind.Reflect -> colors.reflectTint to colors.onReflectTint
+        TagKind.Inverse -> colors.inverse to colors.onInverse
     }
-    BasicText(
-        text = text,
-        style = AppTheme.text.meta.copy(color = content),
+    Row(
         modifier = modifier
             .background(fill, RoundedCornerShape(Radius.pill))
             .padding(horizontal = Space.s8, vertical = Space.s2),
-    )
+        horizontalArrangement = Arrangement.spacedBy(Space.s4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconS)
+        BasicText(text = text, style = AppTheme.text.meta.copy(color = content))
+    }
 }

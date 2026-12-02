@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -222,20 +221,7 @@ fun TilawaCard(state: TilawaCardState, onContinue: () -> Unit, modifier: Modifie
                 modifier = Modifier.clearAndSetSemantics {},
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = Size.button)
-                .background(colors.onAccent, RoundedCornerShape(Radius.pill))
-                .tappable(RoundedCornerShape(Radius.pill), Role.Button, onContinue),
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(
-                state.action,
-                style = AppTheme.text.label.copy(color = colors.accent, textAlign = TextAlign.Center),
-                modifier = Modifier.padding(horizontal = Space.s16, vertical = Space.s8),
-            )
-        }
+        AccentPill(state.action, onContinue)
     }
 }
 
