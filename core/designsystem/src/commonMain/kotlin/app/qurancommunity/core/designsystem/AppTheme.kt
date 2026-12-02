@@ -11,9 +11,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import app.qurancommunity.core.designsystem.resources.Res
 import app.qurancommunity.core.designsystem.resources.digital_khatt_v2
-import app.qurancommunity.core.designsystem.resources.ibm_plex_sans_arabic_bold
+import app.qurancommunity.core.designsystem.resources.ibm_plex_sans_arabic_medium
 import app.qurancommunity.core.designsystem.resources.ibm_plex_sans_arabic_regular
-import app.qurancommunity.core.designsystem.resources.ibm_plex_sans_arabic_semibold
 import app.qurancommunity.core.designsystem.tokens.AppPalette
 import app.qurancommunity.core.designsystem.tokens.AppTextStyles
 import app.qurancommunity.core.designsystem.tokens.DarkPalette
@@ -35,9 +34,10 @@ val LocalAppTextStyles = staticCompositionLocalOf<AppTextStyles> {
 }
 
 /**
- * The app's theme: the palette for [mode], the 19 text roles on the bundled fonts, and the layout direction of
- * [language] (DESIGN §2; Arabic, right to left, today; ADR 0014). Material is not exposed: screens use the
- * design-system components.
+ * The app's theme (design v8, ADR 0022): the palette for [mode], the text roles on the bundled fonts (IBM Plex Sans
+ * Arabic 400 and 500 for the UI; Digital Khatt for verses outside the Mushaf, ADR 0013), and the layout direction of
+ * [language] (Arabic, right to left, today; ADR 0014). Material is not exposed: screens use the design-system
+ * components.
  */
 @Composable
 fun AppTheme(
@@ -52,8 +52,7 @@ fun AppTheme(
     }
     val ui = FontFamily(
         Font(Res.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
-        Font(Res.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
-        Font(Res.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
+        Font(Res.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
     )
     val quran = FontFamily(Font(Res.font.digital_khatt_v2, FontWeight.Normal))
     val styles = remember(ui, quran) { appTextStyles(ui, quran) }
@@ -66,7 +65,7 @@ fun AppTheme(
     )
 }
 
-/** Read the current theme values: `AppTheme.colors.paper.bg`, `AppTheme.text.body`. */
+/** Read the current theme values: `AppTheme.colors.bg`, `AppTheme.text.body`. The Moon page adds `MoonColors`. */
 object AppTheme {
     val colors: AppPalette
         @Composable @ReadOnlyComposable

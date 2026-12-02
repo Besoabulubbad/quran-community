@@ -13,7 +13,7 @@ import app.qurancommunity.core.designsystem.AppTheme
 
 /**
  * Renders [content] exactly as one [PreviewVariant]: theme and direction from [AppTheme], the font scale through
- * `LocalDensity`, the width as a hard constraint, on the paper ground. Used by every preview and by the screenshot
+ * `LocalDensity`, the width as a hard constraint, on `bg`. Used by every preview and by the screenshot
  * runners, so previews and baselines are the same pixels.
  */
 @Composable
@@ -21,7 +21,7 @@ fun AppPreview(variant: PreviewVariant, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, variant.fontScale)) {
         AppTheme(mode = variant.theme, language = variant.language) {
-            Box(Modifier.width(variant.widthDp.dp).background(AppTheme.colors.paper.bg)) {
+            Box(Modifier.width(variant.widthDp.dp).background(AppTheme.colors.bg)) {
                 content()
             }
         }

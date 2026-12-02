@@ -6,29 +6,34 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * WCAG contrast for every text-on-background pair that DESIGN §4 names, in both themes (DESIGN §9: "Contrast meets
- * WCAG AA at the sizes allowed"). Normal text needs 4.5:1. Pairs used only for large or bold text, or for graphics,
- * need 3:1 and are marked so.
+ * WCAG contrast for every pair design v8 §2 lists, in both themes ("Every text pair below passes WCAG AA (4.5:1 for
+ * text, 3:1 for icons)"). Text needs 4.5:1; pairs used only for icons or dots need 3:1 and are marked so.
  */
 class ContrastTest {
 
     private data class Pair(val name: String, val text: Color, val background: Color, val minimum: Double)
 
+    // Every text pair design v8 §2 lists with a contrast figure, in both themes.
     private fun pairs(p: AppPalette, theme: String) = listOf(
-        Pair("$theme paper.text on paper.bg", p.paper.text, p.paper.bg, NORMAL),
-        Pair("$theme paper.textBody on paper.card", p.paper.textBody, p.paper.card, NORMAL),
-        Pair("$theme paper.textMuted on paper.bg", p.paper.textMuted, p.paper.bg, NORMAL),
-        Pair("$theme paper.textMuted on paper.card", p.paper.textMuted, p.paper.card, NORMAL),
-        Pair("$theme night.text on night.bg", p.night.text, p.night.bg, NORMAL),
-        Pair("$theme night.textMuted on night.bg", p.night.textMuted, p.night.bg, NORMAL),
-        Pair("$theme night.textFaint on night.bg (≥14 only)", p.night.textFaint, p.night.bg, NORMAL),
-        Pair("$theme night.text on night.surface", p.night.text, p.night.surface, NORMAL),
-        Pair("$theme accent.indigo link on paper.bg", p.accent.indigo, p.paper.bg, NORMAL),
-        Pair("$theme button text paper.card on accent.indigo", p.paper.card, p.accent.indigo, NORMAL),
-        Pair("$theme Quran text paper.text on quran.highlight", p.paper.text, p.quran.highlight, NORMAL),
-        Pair("$theme Quran text paper.text on quran.mushafBg", p.paper.text, p.quran.mushafBg, NORMAL),
-        Pair("$theme ref chip quran.brown on quran.refChipBg", p.quran.brown, p.quran.refChipBg, NORMAL),
-        Pair("$theme live badge status.liveText on status.liveBg", p.status.liveText, p.status.liveBg, NORMAL),
+        Pair("$theme text on bg", p.text, p.bg, NORMAL),
+        Pair("$theme text on surface", p.text, p.surface, NORMAL),
+        Pair("$theme textMuted on bg", p.textMuted, p.bg, NORMAL),
+        Pair("$theme textMuted on surface", p.textMuted, p.surface, NORMAL),
+        Pair("$theme textFaint on bg", p.textFaint, p.bg, NORMAL),
+        Pair("$theme iconQuiet on bg (icons only, never text)", p.iconQuiet, p.bg, GRAPHIC),
+        Pair("$theme accent on bg", p.accent, p.bg, NORMAL),
+        Pair("$theme accent on accentTint", p.accent, p.accentTint, NORMAL),
+        Pair("$theme onAccent on accent", p.onAccent, p.accent, NORMAL),
+        Pair("$theme onAccentMuted on accent", p.onAccentMuted, p.accent, NORMAL),
+        Pair("$theme text on selection", p.text, p.selection, NORMAL),
+        Pair("$theme onReflectTint on reflectTint", p.onReflectTint, p.reflectTint, NORMAL),
+        Pair("$theme noteText on noteBg", p.noteText, p.noteBg, NORMAL),
+        Pair("$theme danger on surface", p.danger, p.surface, NORMAL),
+        Pair("$theme live dot on bg", p.live, p.bg, GRAPHIC),
+        Pair("$theme onInverse on inverse", p.onInverse, p.inverse, NORMAL),
+        Pair("$theme onInverseMuted on inverse", p.onInverseMuted, p.inverse, NORMAL),
+        Pair("$theme formAlt on surface", p.formAlt, p.surface, NORMAL),
+        Pair("$theme text on mushafBg", p.text, p.mushafBg, NORMAL),
     )
 
     @Test
@@ -54,5 +59,6 @@ class ContrastTest {
 
     private companion object {
         const val NORMAL = 4.5
+        const val GRAPHIC = 3.0
     }
 }

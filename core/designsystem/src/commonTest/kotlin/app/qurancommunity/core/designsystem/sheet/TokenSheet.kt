@@ -18,6 +18,8 @@ import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.icon.Icon
 import app.qurancommunity.core.designsystem.tokens.Border
+import app.qurancommunity.core.designsystem.tokens.MoonColors
+import app.qurancommunity.core.designsystem.tokens.MushafLightColors
 import app.qurancommunity.core.designsystem.tokens.Radius
 import app.qurancommunity.core.designsystem.tokens.Size
 import app.qurancommunity.core.designsystem.tokens.Space
@@ -35,23 +37,17 @@ val designSystemSnapshots = listOf(
 private fun ColorSheet() {
     val p = AppTheme.colors
     val groups = listOf(
-        "night" to listOf(
-            p.night.bg,
-            p.night.surface,
-            p.night.surfaceRaised,
-            p.night.line,
-            p.night.text,
-            p.night.accent,
-        ),
-        "paper" to listOf(p.paper.bg, p.paper.card, p.paper.sunk, p.paper.line, p.paper.text, p.paper.textMuted),
-        "accent" to listOf(p.accent.indigo, p.accent.indigoPressed, p.accent.indigoTint, p.accent.indigoSelect),
-        "quran" to listOf(p.quran.highlight, p.quran.mushafBg, p.quran.gold, p.quran.brown, p.quran.refChipBg),
-        "status" to listOf(p.status.liveBg, p.status.liveText, p.status.danger),
-        "diyaa" to listOf(p.diyaa.green, p.diyaa.leaf, p.diyaa.honey, p.diyaa.sea, p.diyaa.pomegranate, p.diyaa.sand),
+        "surfaces" to listOf(p.bg, p.surface, p.surfaceSunk, p.mushafBg, p.line, p.lineStrong),
+        "text" to listOf(p.text, p.textMuted, p.textFaint, p.iconQuiet),
+        "accent" to listOf(p.accent, p.accentTint, p.onAccent, p.onAccentMuted, p.accentRing, p.accentSoft),
+        "reading" to listOf(p.selection, p.reflectTint, p.onReflectTint, p.noteBg, p.noteText),
+        "spelling" to listOf(p.formAlt, p.formAltTint),
+        "status" to listOf(p.danger, p.live, p.inverse, p.onInverse, p.onInverseMuted, p.inverseTrack, p.scrim),
+        "moon and page" to listOf(MoonColors.lit, MoonColors.shadow, MushafLightColors.page),
     )
     Column(Modifier.padding(Space.s16), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
         groups.forEach { (name, colors) ->
-            BasicText(name, style = AppTheme.text.label.copy(color = p.paper.text))
+            BasicText(name, style = AppTheme.text.label.copy(color = p.text))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
                 colors.forEach { Swatch(it) }
             }
@@ -62,22 +58,19 @@ private fun ColorSheet() {
 @Composable
 private fun Swatch(color: Color) = Box(
     Modifier
-        .size(Size.touch)
-        .background(color, RoundedCornerShape(Radius.r8))
-        .border(Border.hairline, AppTheme.colors.paper.line, RoundedCornerShape(Radius.r8)),
+        .size(Size.touchMin)
+        .background(color, RoundedCornerShape(Radius.s))
+        .border(Border.hairline, AppTheme.colors.line, RoundedCornerShape(Radius.s)),
 )
 
 @Composable
 private fun TextSheet() {
     val t = AppTheme.text
-    val ink = AppTheme.colors.paper.text
-    val ui = listOf(
-        t.display, t.titleXL, t.titleL, t.titleM, t.titleS, t.subhead, t.bodyL, t.body, t.bodyStrong, t.label,
-        t.meta, t.caption, t.captionStrong,
-    )
-    val quran = listOf(t.quranWord, t.quranHero, t.quranBody, t.quranInline, t.quranSmall)
+    val ink = AppTheme.colors.text
+    val ui = listOf(t.titleL, t.title, t.subhead, t.body, t.bodyS, t.label, t.meta, t.caption, t.verseNumber)
+    val quran = listOf(t.quranHero, t.quranCard, t.quranAttach)
     Column(Modifier.padding(Space.s16), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-        ui.forEach { BasicText("المفلحون ١٢٣", style = it.copy(color = ink)) }
+        ui.forEach { BasicText("مجتمع القرآن ١٢٣", style = it.copy(color = ink)) }
         quran.forEach { BasicText("ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ", style = it.copy(color = ink)) }
     }
 }
@@ -91,7 +84,7 @@ private fun IconSheet() {
         verticalArrangement = Arrangement.spacedBy(Space.s12),
     ) {
         AppIcon.entries.forEach {
-            Icon(it, contentDescription = null, tint = AppTheme.colors.paper.text, size = Size.iconL)
+            Icon(it, contentDescription = null, tint = AppTheme.colors.text, size = Size.iconL)
         }
     }
 }
