@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.icon.Icon
@@ -76,7 +77,8 @@ fun Button(
 }
 
 /**
- * An icon-only button: the icon at `iconM` in a 48 × 48 target. [label] is spoken by TalkBack and VoiceOver and is
+ * An icon-only button: the icon at [size] (`iconM` unless the design says otherwise) in a 48 × 48
+ * target. [label] is spoken by TalkBack and VoiceOver and is
  * required (design v8 §9).
  */
 @Composable
@@ -86,8 +88,9 @@ fun IconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = AppTheme.colors.text,
+    size: Dp = Size.iconM,
 ) {
     TouchTarget(modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, onClick)) {
-        Icon(icon, contentDescription = label, tint = tint, size = Size.iconM)
+        Icon(icon, contentDescription = label, tint = tint, size = size)
     }
 }
