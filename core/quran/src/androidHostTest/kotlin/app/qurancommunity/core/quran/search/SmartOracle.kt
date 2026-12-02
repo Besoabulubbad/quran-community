@@ -12,6 +12,7 @@ internal data class SmartExpected(
     val counts: Map<SearchStep, Int>,
     val found: Found,
     val places: Int?,
+    val corrections: Map<String, List<String>> = emptyMap(),
 )
 
 /**
@@ -128,37 +129,94 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
 
     // §5: the ladder.
 
-    fun smart(text: String, scope: SearchScope = SearchScope.Quran): SmartExpected {
+    /** Wp: t = p + a + x where x starts with the bare typed word (§4). */
+    fun wp(q: String, t: String): Boolean {
+        val b = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
+        if (b.length < 2) return false
+        return (0..minOf(2, t.length)).any { cut ->
+            val rest = t.drop(cut)
+            validPrefix(t.take(cut)) &&
+                listOf("", "ال", "لل").any { a -> rest.startsWith(a) && rest.drop(a.length).startsWith(b) }
+        }
+    }
+
+    /** W5's candidates: every distinct spelling at Levenshtein distance exactly 1, most words first, then letters. */
+    fun candidates(q: String): List<String> {
+        if (q.length < 4) return emptyList()
+        return bySpelling.entries.filter { (t, _) -> levenshtein(q, t) == 1 }
+            .sortedWith(compareByDescending<Map.Entry<String, List<Word>>> { it.value.size }.thenBy { it.key })
+            .map { it.key }
+    }
+
+    /** The full edit-distance table (only distance 1 matters, so far-apart lengths stop early). */
+    private fun levenshtein(a: String, b: String): Int {
+        if (kotlin.math.abs(a.length - b.length) > 1) return 2
+        var previous = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val current = IntArray(b.length + 1)
+            current[0] = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                current[j] = minOf(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+            }
+            previous = current
+        }
+        return previous[b.length]
+    }
+
+    fun smart(text: String, scope: SearchScope = SearchScope.Quran, typing: Boolean = false): SmartExpected {
         val trimmed = text.trim()
-        val quoted = listOf(
-            "«»",
-            "\"\"",
-            "“”",
-        ).any { trimmed.length > 1 && trimmed.first() == it[0] && trimmed.last() == it[1] }
+        val quoted = listOf("«»", "\"\"", "“”")
+            .any { trimmed.length > 1 && trimmed.first() == it[0] && trimmed.last() == it[1] }
         val inner = if (quoted) trimmed.substring(1, trimmed.length - 1) else trimmed
         val q = OracleText.queryWords(inner).take(MAX_WORDS)
         if (q.isEmpty()) return SmartExpected(null, emptyMap(), emptyList(), null)
-        val steps = if (quoted) listOf(SearchStep.AsWritten) else SearchStep.entries
-        val w2 = if (quoted) emptyList() else q.map(::byW2)
-        val w3 = q.zip(w2).map { (word, set) -> widened.getOrPut("3$word") { w3From(set) } }
-        val w4 = q.zip(w3).map { (word, set) -> widened.getOrPut("4$word") { w4From(set) } }
-        val found = steps.associateWith { step ->
-            val result = when (step) {
-                SearchStep.AsWritten -> adjacent(q.map(::byW1))
-                SearchStep.AllWords -> together(w2, all = true)
-                SearchStep.AllForms -> together(w3, all = true)
-                SearchStep.Root -> together(w4, all = true)
-            }
-            result.filterKeys { inScope(it, scope) }
-        }
-        val step = steps.firstOrNull { found.getValue(it).isNotEmpty() }
+        val found = LinkedHashMap<SearchStep, Map<Int, Set<Int>>>()
+        found[SearchStep.AsWritten] = adjacent(q.map(::byW1)).filterKeys { inScope(it, scope) }
+        val corrections = if (quoted) emptyMap() else ladder(q, scope, partial = typing, found)
+        val step = found.keys.firstOrNull { found.getValue(it).isNotEmpty() }
         val chosen = step?.let(found::getValue).orEmpty()
         return SmartExpected(
             step = step,
             counts = found.mapValues { it.value.size },
             found = collect(chosen),
             places = if (q.size == 1 && step != null) chosen.values.sumOf { it.size } else null,
+            corrections = corrections,
         )
+    }
+
+    /** §5 steps 2–5 into [found]; returns step 5's corrections. */
+    private fun ladder(
+        q: List<String>,
+        scope: SearchScope,
+        partial: Boolean,
+        found: MutableMap<SearchStep, Map<Int, Set<Int>>>,
+    ): Map<String, List<String>> {
+        val last = q.lastIndex
+        val w2 = q.mapIndexed { i, word ->
+            if (partial && i == last) byW2(word) + matching { wp(word, it) } else byW2(word)
+        }
+        val name = { i: Int -> if (partial && i == last) "partial:${q[i]}" else q[i] }
+        val w3 = w2.mapIndexed { i, set -> widened.getOrPut("3${name(i)}") { w3From(set) } }
+        val w4 = w3.mapIndexed { i, set -> widened.getOrPut("4${name(i)}") { w4From(set) } }
+        found[SearchStep.AllWords] = together(w2, all = true).filterKeys { inScope(it, scope) }
+        found[SearchStep.AllForms] = together(w3, all = true).filterKeys { inScope(it, scope) }
+        found[SearchStep.Root] = together(w4, all = true).filterKeys { inScope(it, scope) }
+        if (found.values.any { it.isNotEmpty() }) return emptyMap()
+        val corrections = q.indices.filter { i -> w4[i].isEmpty() && !(partial && i == last) }
+            .associate { i -> q[i] to candidates(q[i]) }.filterValues { it.isNotEmpty() }
+        stepFive(q, w2, corrections)?.let { found[SearchStep.NearSpelling] = it.filterKeys { a -> inScope(a, scope) } }
+        return corrections
+    }
+
+    /** §5 step 5: corrected words by W2 of any candidate, the rest as at step 2; null when nothing was corrected. */
+    private fun stepFive(
+        q: List<String>,
+        w2: List<Set<Pair<Int, Int>>>,
+        corrections: Map<String, List<String>>,
+    ): Map<Int, Set<Int>>? {
+        if (corrections.isEmpty()) return null
+        return together(q.mapIndexed { i, word -> corrections[word]?.flatMap(::byW2)?.toSet() ?: w2[i] }, all = true)
     }
 
     // §6: the manual sheet.

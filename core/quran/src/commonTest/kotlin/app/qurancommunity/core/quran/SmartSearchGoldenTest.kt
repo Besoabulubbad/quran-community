@@ -23,6 +23,7 @@ class SmartSearchGoldenTest : PlatformTest() {
     private suspend fun smart(text: String) = (search.smart(text) as AppResult.Success).value
     private fun keys(vararg pairs: Pair<Int, Int>) = pairs.map { (s, a) -> AyahKey(s, a) }
     private val SmartResult.keys get() = ayahs.map { it.key }
+    private val ladder = listOf(SearchStep.AsWritten, SearchStep.AllWords, SearchStep.AllForms, SearchStep.Root)
 
     @Test
     fun the_calls_are_found_as_written() = runAppTest {
@@ -60,8 +61,8 @@ class SmartSearchGoldenTest : PlatformTest() {
         assertEquals(0, rivers.counts[SearchStep.AsWritten])
         assertEquals(SearchStep.AllWords, rivers.step)
         assertEquals(keys(2 to 266, 7 to 43, 13 to 35, 17 to 91, 29 to 58, 47 to 15), rivers.keys)
-        assertEquals(listOf(0, 6, 42, 42), SearchStep.entries.map { rivers.counts.getValue(it) })
-        assertEquals(listOf(2, 2, 4, 7), SearchStep.entries.map { smart("الصبر والصلاة").counts.getValue(it) })
+        assertEquals(listOf(0, 6, 42, 42), ladder.map { rivers.counts.getValue(it) })
+        assertEquals(listOf(2, 2, 4, 7), ladder.map { smart("الصبر والصلاة").counts.getValue(it) })
     }
 
     @Test
@@ -79,6 +80,26 @@ class SmartSearchGoldenTest : PlatformTest() {
         assertTrue(AyahKey(3, 61) in smart("لعنة").keys)
         // One-letter openings are whole words.
         assertEquals(keys(50 to 1), smart("ق").keys)
+    }
+
+    @Test
+    fun a_word_the_quran_does_not_have_is_read_as_its_nearest_spelling() = runAppTest {
+        // «الانهر» is not a typo: it is the Mushaf's drawing «ٱلْأَنْهَٰرُ» without the small alif, found as written.
+        assertEquals(SearchStep.AsWritten, smart("الانهر").step)
+        val typo = smart("الصابرن") // ي missing
+        assertEquals(SearchStep.NearSpelling, typo.step)
+        assertTrue("الصابرين" in typo.corrections.getValue("الصابرن"))
+        assertTrue(AyahKey(2, 153) in typo.keys)
+        // Words under four letters are never corrected: a two-letter word the Quran lacks finds nothing.
+        val short = smart("ظز")
+        assertEquals(null, short.step)
+        assertTrue(short.corrections.isEmpty())
+    }
+
+    @Test
+    fun a_word_still_being_typed_is_found_by_its_start() = runAppTest {
+        val typing = (search.smart("الصبر والصل", typing = true) as AppResult.Success).value
+        assertEquals(keys(2 to 45, 2 to 153), typing.keys)
     }
 
     @Test

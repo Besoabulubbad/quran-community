@@ -16,12 +16,16 @@ enum class SearchStep {
 
     /** بالجذر: every word as any word of its root (W4). */
     Root,
+
+    /** أقرب نتيجة: a word the Quran does not have, read as its nearest spellings (W5); «هل تقصد». */
+    NearSpelling,
 }
 
 /**
  * A smart search (search-rules §5). [step] is the first step that found something (null: nothing found); [ayahs] its
  * results in Mushaf order with every matched word highlighted; [counts] the ayah count at every step, for the chips.
  * [places] counts the highlighted words of a one-word query. [droppedWords] are the words past the 10-word limit.
+ * [corrections] maps each typed word the Quran does not have to its nearest spellings, most common first (step 5).
  */
 data class SmartResult(
     val step: SearchStep?,
@@ -30,6 +34,7 @@ data class SmartResult(
     val places: Int?,
     val quoted: Boolean,
     val droppedWords: List<String>,
+    val corrections: Map<String, List<String>> = emptyMap(),
 ) {
     companion object {
         val NOTHING = SmartResult(null, emptyList(), emptyMap(), null, quoted = false, droppedWords = emptyList())
@@ -159,10 +164,63 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     }
 
     /** W3: W2, plus every word sharing a lemma with a W2 match. */
-    fun allForms(q: String): Set<Long> = widen(withAffixes(q), lemmaOf, byLemma)
+    fun allForms(q: String): Set<Long> = widenForms(withAffixes(q))
 
     /** W4: W3, plus every word sharing a root with a W3 match. */
-    fun root(q: String): Set<Long> = widen(allForms(q), rootOf, byRoot)
+    fun root(q: String): Set<Long> = widenRoot(allForms(q))
+
+    fun widenForms(base: Set<Long>): Set<Long> = widen(base, lemmaOf, byLemma)
+    fun widenRoot(base: Set<Long>): Set<Long> = widen(base, rootOf, byRoot)
+
+    /**
+     * Every spelling broken into what may stand in front (prefixes, article) and the rest, sorted by the rest, so a
+     * partial word is found by binary search: (rest, spelling).
+     */
+    private val rests: List<Pair<String, String>> by lazy {
+        at.keys.flatMap { t ->
+            PREFIXES.filter { t.startsWith(it) }.flatMap { p ->
+                val afterPrefix = t.drop(p.length)
+                ARTICLES.filter { afterPrefix.startsWith(it) }.map { a -> afterPrefix.drop(a.length) to t }
+            }
+        }.filter { it.first.isNotEmpty() }.sortedBy { it.first }
+    }
+
+    /** Wp: the bare typed word as the start of a word, with prefixes and article in front (a word being typed). */
+    fun startingWith(q: String): Set<Long> {
+        val hasArticle = q.startsWith(ARTICLE) || q.startsWith(LAM_ARTICLE)
+        val bare = if (hasArticle && q.length - 2 >= MIN_BARE) q.drop(2) else q
+        if (bare.length < MIN_BARE) return emptySet()
+        var low = 0
+        var high = rests.size
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (rests[mid].first < bare) low = mid + 1 else high = mid
+        }
+        val spellings = generateSequence(low) { it + 1 }
+            .takeWhile { it < rests.size && rests[it].first.startsWith(bare) }
+            .map { rests[it].second }.toSet()
+        return lookUp(spellings.toList())
+    }
+
+    /** W5's candidates: spellings one letter away (wrong, missing or extra), most common first, then by letters. */
+    fun nearSpellings(q: String): List<String> {
+        if (q.length < MIN_CORRECTED) return emptyList()
+        val words = { t: String -> at.getValue(t).toSet().size }
+        return at.keys.filter { oneEditApart(q, it) }
+            .sortedWith(compareByDescending(words).thenBy { it })
+    }
+
+    private fun oneEditApart(a: String, b: String): Boolean {
+        if (kotlin.math.abs(a.length - b.length) > 1 || a == b) return false
+        val (short, long) = if (a.length <= b.length) a to b else b to a
+        var i = 0
+        while (i < short.length && short[i] == long[i]) i++
+        return if (short.length == long.length) {
+            short.substring(i + 1) == long.substring(i + 1)
+        } else {
+            short.substring(i) == long.substring(i + 1)
+        }
+    }
 
     /** «طابق التشكيل»: the word letter for letter and mark for mark. */
     fun exact(raw: String): Set<Long> = markedAt[QuranText.markedForm(raw)].orEmpty().toSet()
@@ -179,6 +237,7 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
         private const val ARTICLE = "ال"
         private const val LAM_ARTICLE = "لل"
         private const val MIN_BARE = 2
+        private const val MIN_CORRECTED = 4
         private const val WORD_BITS = 16
         private const val WORD_MASK = 0xFFFF
 
@@ -208,16 +267,18 @@ internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
 
     private val ayahs get() = vocabulary.ayahs
 
-    fun smart(text: String, scope: SearchScope): SmartResult {
+    /** [typing]: the last word is still being typed, so it also matches as the start of a word (search-rules §5). */
+    fun smart(text: String, scope: SearchScope, typing: Boolean = false): SmartResult {
         val trimmed = text.trim()
         val quoted = trimmed.length > 1 &&
             QUOTES.any { (open, close) -> trimmed.startsWith(open) && trimmed.endsWith(close) }
         val inner = if (quoted) trimmed.substring(1, trimmed.length - 1) else trimmed
         val (words, dropped) = queryWords(inner)
         if (words.sumOf { it.length } < MIN_LETTERS) return SmartResult.NOTHING.copy(quoted = quoted)
-        val steps = if (quoted) listOf(SearchStep.AsWritten) else SearchStep.entries
-        val found = steps.associateWith { step -> inScope(stepMatches(step, words), scope) }
-        val step = steps.firstOrNull { found.getValue(it).isNotEmpty() }
+        val found = LinkedHashMap<SearchStep, Map<Int, Set<Int>>>()
+        found[SearchStep.AsWritten] = inScope(adjacent(words.map(vocabulary::asWritten)), scope)
+        val corrections = if (quoted) emptyMap() else widen(words, scope, partial = typing, found)
+        val step = found.keys.firstOrNull { found.getValue(it).isNotEmpty() }
         val chosen = step?.let(found::getValue).orEmpty()
         return SmartResult(
             step = step,
@@ -226,7 +287,46 @@ internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
             places = if (words.size == 1 && step != null) chosen.values.sumOf { it.size } else null,
             quoted = quoted,
             droppedWords = dropped,
+            corrections = corrections,
         )
+    }
+
+    /** Steps 2–5 into [found]; returns step 5's corrections (empty unless it ran). */
+    private fun widen(
+        words: List<String>,
+        scope: SearchScope,
+        partial: Boolean,
+        found: MutableMap<SearchStep, Map<Int, Set<Int>>>,
+    ): Map<String, List<String>> {
+        val w2 = words.mapIndexed { i, w ->
+            val exact = vocabulary.withAffixes(w)
+            if (partial && i == words.lastIndex) exact + vocabulary.startingWith(w) else exact
+        }
+        val w3 = w2.map(vocabulary::widenForms)
+        val w4 = w3.map(vocabulary::widenRoot)
+        found[SearchStep.AllWords] = inScope(together(w2, all = true), scope)
+        found[SearchStep.AllForms] = inScope(together(w3, all = true), scope)
+        found[SearchStep.Root] = inScope(together(w4, all = true), scope)
+        if (found.values.any { it.isNotEmpty() }) return emptyMap()
+        val fixable = words.indices.filter { i -> w4[i].isEmpty() && !(partial && i == words.lastIndex) }
+        val corrections = fixable.associate { i -> words[i] to vocabulary.nearSpellings(words[i]) }
+            .filterValues { it.isNotEmpty() }
+        nearSpelling(words, w2, corrections)?.let { found[SearchStep.NearSpelling] = inScope(it, scope) }
+        return corrections
+    }
+
+    /**
+     * Step 5 (search-rules §5): each corrected word read as any of its candidates, the others as at step 2. Only words
+     * the Quran has nowhere are corrected, never the word still being typed; null when no word could be corrected.
+     */
+    private fun nearSpelling(
+        words: List<String>,
+        w2: List<Set<Long>>,
+        corrections: Map<String, List<String>>,
+    ): Map<Int, Set<Int>>? {
+        if (corrections.isEmpty()) return null
+        val sets = words.mapIndexed { i, w -> corrections[w]?.flatMap(vocabulary::withAffixes)?.toSet() ?: w2[i] }
+        return together(sets, all = true)
     }
 
     fun manual(query: ManualQuery): ManualResult {
@@ -264,13 +364,6 @@ internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
         WordForms.AsTyped -> if (phrase) vocabulary.asWritten(word) else vocabulary.withAffixes(word)
         WordForms.AllForms -> vocabulary.allForms(word)
         WordForms.Root -> vocabulary.root(word)
-    }
-
-    private fun stepMatches(step: SearchStep, words: List<String>): Map<Int, Set<Int>> = when (step) {
-        SearchStep.AsWritten -> adjacent(words.map(vocabulary::asWritten))
-        SearchStep.AllWords -> together(words.map(vocabulary::withAffixes), all = true)
-        SearchStep.AllForms -> together(words.map(vocabulary::allForms), all = true)
-        SearchStep.Root -> together(words.map(vocabulary::root), all = true)
     }
 
     /** Runs of adjacent words, the i-th word in the i-th set: ayah index → highlighted word indices. */

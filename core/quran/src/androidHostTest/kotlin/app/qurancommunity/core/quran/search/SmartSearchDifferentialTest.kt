@@ -146,7 +146,7 @@ class SmartSearchDifferentialTest : PlatformTest() {
                         "«$plain» ${base.ayahs.size} at ${base.step}"
                 }
             }
-            val counts = SearchStep.entries.map { base.counts[it] ?: 0 }
+            val counts = LADDER.map { base.counts[it] ?: 0 }
             if (counts != counts.sorted()) problems += "«$plain»: the ladder narrows: $counts"
         }
         report("$SAMPLES words typed four ways", problems)
@@ -156,19 +156,75 @@ class SmartSearchDifferentialTest : PlatformTest() {
         text: String,
         cache: MutableMap<String, SmartResult>? = null,
         scope: SearchScope = SearchScope.Quran,
+        typing: Boolean = false,
     ): List<String> {
-        val result = cache?.getOrPut(text) { smart(text, scope) } ?: smart(text, scope)
-        val expected = oracle.smart(text, scope)
+        val result = cache?.getOrPut(text) { smart(text, scope, typing) } ?: smart(text, scope, typing)
+        val expected = oracle.smart(text, scope, typing)
         val out = mutableListOf<String>()
         if (result.step != expected.step) out += "«$text»: engine step ${result.step}, oracle ${expected.step}"
         if (result.counts != expected.counts) out += "«$text»: counts ${result.counts}, oracle ${expected.counts}"
         if (result.places != expected.places) out += "«$text»: places ${result.places}, oracle ${expected.places}"
+        if (result.corrections != expected.corrections) {
+            out += "«$text»: corrections ${result.corrections}, oracle ${expected.corrections}"
+        }
         out += Comparison.problems(text, result.ayahs.toFound(), expected.found, sources)
         return out
     }
 
-    private suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran): SmartResult =
-        (engine.smart(text, scope) as AppResult.Success).value
+    private suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran, typing: Boolean = false) =
+        (engine.smart(text, scope, typing) as AppResult.Success).value
+
+    @Test
+    fun `every word misspelled by one letter`() = runBlocking {
+        val problems = mutableListOf<String>()
+        val random = Random(SEED + 3)
+        val letters = vocabulary.flatMap { OracleText.normalise(it).toList() }.distinct().filter { it != ' ' }
+        var corrected = 0
+        val words = vocabulary.map(OracleText::normalise).filter { it.length >= MIN_CORRECTED }.distinct()
+        words.forEach { word ->
+            val at = random.nextInt(word.length)
+            val letter = letters[random.nextInt(letters.size)]
+            val typo = when (random.nextInt(3)) {
+                0 -> word.removeRange(at, at + 1) // a letter missing
+                1 -> word.replaceRange(at, at + 1, letter.toString()) // a letter wrong
+                else -> word.substring(0, at) + letter + word.substring(at) // a letter extra
+            }
+            problems += compareSmart(typo)
+            val result = smart(typo)
+            if (result.step == SearchStep.NearSpelling) corrected++
+            result.corrections.forEach { (typed, candidates) ->
+                // Every suggestion is a spelling of the Quran exactly one letter away (checked by the oracle's table).
+                if (candidates != oracle.candidates(typed)) problems += "«$typed»: suggestions $candidates"
+            }
+        }
+        println("smart search: $corrected of ${words.size} misspellings answered by near spelling")
+        report("${words.size} words misspelled by one letter", problems)
+    }
+
+    @Test
+    fun `words while they are being typed`() = runBlocking {
+        val problems = mutableListOf<String>()
+        val random = Random(SEED + 4)
+        val words = vocabulary.map(OracleText::normalise).filter { it.length >= 3 }.distinct()
+        words.forEach { word ->
+            val cut = word.substring(0, 2 + random.nextInt(word.length - 2))
+            problems += compareSmart(cut, typing = true)
+            // Typing a whole word never loses an ayah the finished word finds (step 1 is the same; Wp only adds).
+            val typed = smart(word, typing = true).ayahs.map { it.key }.toSet()
+            val finished = smart(word).ayahs.map { it.key }
+            if (!typed.containsAll(finished)) {
+                problems += "«$word» typing finds ${typed.size} ayahs, finished ${finished.size}"
+            }
+        }
+        val pairs = sources.ayahs
+            .flatMap { a -> a.tokens.zipWithNext { x, y -> OracleText.normalise(x) to OracleText.normalise(y) } }
+            .filter { it.second.length >= 3 }.distinct().shuffled(random).take(SAMPLES)
+        pairs.forEach { (first, second) ->
+            val text = "$first ${second.substring(0, 2 + random.nextInt(second.length - 2))}"
+            problems += compareSmart(text, typing = true)
+        }
+        report("${words.size} words and $SAMPLES pairs cut while typing", problems)
+    }
 
     private fun List<app.qurancommunity.core.quran.AyahMatch>.toFound(): Found =
         map { it.key to it.matches.map { r -> r.first..r.last }.toSet() }
@@ -201,5 +257,7 @@ class SmartSearchDifferentialTest : PlatformTest() {
         const val MAX_RANDOM_WORDS = 3
         const val JUZ = 30
         const val HIZB = 60
+        const val MIN_CORRECTED = 4
+        val LADDER = listOf(SearchStep.AsWritten, SearchStep.AllWords, SearchStep.AllForms, SearchStep.Root)
     }
 }
