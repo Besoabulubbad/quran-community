@@ -16,14 +16,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.icon.Icon
@@ -66,6 +72,8 @@ fun VerseCard(
     size: VerseSize = VerseSize.Card,
     play: VersePlay? = null,
     draggable: Boolean = false,
+    overline: String? = null,
+    footer: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -104,12 +112,33 @@ fun VerseCard(
             .padding(Layout.cardPadding),
         verticalArrangement = Arrangement.spacedBy(Space.s4),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(ref, style = AppTheme.text.meta.copy(color = colors.textMuted), modifier = Modifier.weight(1f))
-            if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, tint = accent, size = Size.iconS)
-            if (draggable) Icon(AppIcon.Reorder, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
-        }
-        BasicText(verse, style = style.copy(color = colors.text))
+        VerseHeader(ref, overline, play, draggable)
+        QuranText(verse, style.copy(color = colors.text))
+        if (footer != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { footer() }
+    }
+}
+
+/**
+ * Quran text: always Arabic and right to left, whatever the interface language (ADR 0014), so it starts on the right
+ * even inside an English, left-to-right screen. Every component that shows Quran text draws it through this.
+ */
+@Composable
+internal fun QuranText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        BasicText(text, modifier = modifier.fillMaxWidth(), style = style.copy(textDirection = TextDirection.Rtl))
+    }
+}
+
+/** The line above a verse: the overline (تذكرة) and the ref, or the ref alone; then play and the drag handle. */
+@Composable
+private fun VerseHeader(ref: String, overline: String?, play: VersePlay?, draggable: Boolean) {
+    val colors = AppTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val metaStyle = AppTheme.text.meta.copy(color = colors.textMuted)
+        if (overline != null) BasicText(overline, style = metaStyle, modifier = Modifier.weight(1f))
+        BasicText(ref, style = metaStyle, modifier = if (overline == null) Modifier.weight(1f) else Modifier)
+        if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accent, size = Size.iconS)
+        if (draggable) Icon(AppIcon.Reorder, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
     }
 }
 

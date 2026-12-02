@@ -38,7 +38,7 @@ class AppIconTest {
             setOf(
                 setOf(AppIcon.TabDhikr, AppIcon.ThemeDark), // moon
                 setOf(AppIcon.TabCommunity, AppIcon.Reply), // message-circle
-                setOf(AppIcon.TabQuran, AppIcon.PortalDhikr), // book-open
+                setOf(AppIcon.SectionDiyaa, AppIcon.ThemeLight), // sun
                 setOf(AppIcon.TabSettings, AppIcon.Account), // circle-user
             ),
             shared,

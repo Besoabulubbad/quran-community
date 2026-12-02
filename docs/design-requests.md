@@ -81,3 +81,6 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 6. **RuleBox's start line is 3 dp**; the only 3 dp token is `size.progress`, which the code uses.
 7. **MiniPlayer, repeat-surah colour.** The design draws it as `repeat` in `accent` on `inverse`. That contrast is 1.9:1 (light) and 1.7:1 (dark), below the 3:1 an icon needs. The code uses `accentSoft` (8.1 and 7.0).
 8. **MiniPlayer with large text.** When the whole title doesn't fit beside the controls (for example 130 % on 320 dp), the code puts the title on its own line above the controls instead of cutting it to «البق…».
+9. **The 6 dp measure.** The design gives 6 dp for the week bars and their gap, but no token holds it. The code uses 6 dp there, and also for the progress ring's stroke and the pager dots. With large text the ring grows so «٣/١٠» stays inside it.
+10. **A section tile that isn't ready** has a dashed `lineStrong` border (dashes and gaps of `space.4`), quiet colours and no tap. It also shows «قريبًا» as its line, as §6 says; A1 shows the name only, but the word tells everyone, not only those who notice the dashes.
+11. **ContinueCard** is in §6, but C1 says the القرآن tab has «no continue card», so it is not built. The تلاوة card's «أكمل من الصفحة n» carries reading on.
