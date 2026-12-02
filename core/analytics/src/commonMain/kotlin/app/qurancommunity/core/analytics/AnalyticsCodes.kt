@@ -8,10 +8,12 @@ enum class ScreenName(val code: String) {
     LiveDetails("live_details"), Videos("videos"), Video("video"), Moderators("moderators"), Compose("compose"),
     Quran("quran"), Mushaf("mushaf"), Hizb("hizb"), TilawaDone("tilawa_done"), Search("search"),
     Collections("collections"), Collection("collection"), VersePicker("verse_picker"), Settings("settings"),
-    TilawaSettings("tilawa_settings"), MyTime("my_time"), Reciter("reciter"), OfflineAudio("offline_audio"),
+    TilawaSettings(
+        "tilawa_settings",
+    ), LiveRoom("live_room"), Grades("grades"), Reciter("reciter"), OfflineAudio("offline_audio"),
     Appearance("appearance"), Notifications("notifications"), Location("location"), CityPicker("city_picker"),
     About("about"), WhatWeCollect("what_we_collect"), Feedback("feedback"), Sources("sources"), Update("update"),
-    Onboarding("onboarding"), Admin("admin"), AdminInbox("admin_inbox"), WordStudy("word_study"),
+    Onboarding("onboarding"), Admin("admin"), WordStudy("word_study"),
     AyahStudy("ayah_study"), SurahOverview("surah_overview"),
 }
 
@@ -26,10 +28,27 @@ enum class AudioErrorKind(val code: String) {
 }
 enum class Target(val code: String) { Door("door"), Mushaf("mushaf") }
 
+/** How the search was asked (tracking plan v2, "When a search is counted"). */
 enum class SearchKind(val code: String) {
-    Surah("surah"), Jump("jump"), Letters("letters"), WholeWord("whole_word"), Phrase("phrase"), Root("root"),
-    Lemma("lemma"), Exact("exact"), Mixed("mixed"),
+    Reference("reference"), Surah("surah"), Quoted("quoted"), Smart("smart"), Manual("manual"),
 }
+
+/** The ladder step that answered (docs/specs/search-rules.md §5); [None]: nothing found. */
+enum class SearchStepCode(val code: String) {
+    AsWritten("as_written"), AllWords("all_words"), AllForms("all_forms"), Root("root"), Near("near"), None("none"),
+}
+
+/** The step a chip moved to (steps 1–4 only). */
+enum class ChipStep(val code: String) {
+    AsWritten("as_written"), AllWords("all_words"), AllForms("all_forms"), Root("root"),
+}
+
+enum class ChipDirection(val code: String) { Narrower("narrower"), Wider("wider") }
+enum class MatchCode(val code: String) { Phrase("phrase"), All("all"), Any("any") }
+enum class FormsCode(val code: String) {
+    AsWritten("as_written"), AllForms("all_forms"), Root("root"), Tashkeel("tashkeel"),
+}
+enum class PickerVia(val code: String) { Search("search"), Number("number") }
 
 enum class ResultsBucket(val code: String) {
     None("0"), Few("1-10"), Some("11-100"), Many("100+");
@@ -48,9 +67,10 @@ enum class ResultsBucket(val code: String) {
 }
 
 enum class TermsBucket(val code: String) { One("1"), Two("2"), ThreeOrMore("3+") }
-enum class SearchFrom(val code: String) { Dhikr("dhikr"), Quran("quran"), Widget("widget"), Link("link") }
+enum class SearchFrom(val code: String) {
+    Dhikr("dhikr"), Quran("quran"), Widget("widget"), Link("link"), VersePicker("verse_picker"),
+}
 enum class RankBucket(val code: String) { First("1"), TwoToFive("2-5"), SixOrMore("6+") }
-enum class FormCountBucket(val code: String) { Two("2"), ThreeToFive("3-5"), SixOrMore("6+") }
 
 enum class SaveKind(val code: String) { Ayah("ayah"), Quote("quote") }
 enum class SaveFrom(val code: String) {
@@ -65,9 +85,12 @@ enum class PostType(val code: String) {
 enum class ComposeFrom(val code: String) {
     Fab("fab"), AyahSheet("ayah_sheet"), Live("live"), Collection("collection"), Thread("thread"), Widget("widget"),
 }
-enum class ComposeStep(val code: String) { Type("type"), Text("text"), Verse("verse"), Send("send") }
+enum class ComposeStep(val code: String) {
+    Type("type"), Title("title"), Verse("verse"), Questions("questions"), Text("text"), Send("send"),
+}
 enum class LiveFrom(val code: String) {
-    Banner("banner"), List("list"), Details("details"), Notification("notification"), Widget("widget"),
+    Banner("banner"), List("list"), Details("details"), Room("room"), Ended("ended"), Notification("notification"),
+    Widget("widget"),
 }
 
 enum class NotificationCategory(val code: String) {
@@ -110,19 +133,20 @@ enum class SleepTimer(val code: String) {
     Fifteen("15"), Thirty("30"), Sixty("60"), EndOfScope("end"), Off("off"),
 }
 enum class Widget(val code: String) {
-    QuickBar("quick_bar"), Tilawa("tilawa"), Moon("moon"), Tadhkira("tadhkira"), Community("community"),
+    Quran("quran"), Tilawa("tilawa"), Moon("moon"), Tadhkira("tadhkira"), Community("community"),
 }
 enum class WidgetLink(val code: String) {
     Search("search"), Page("page"), Moon("moon"), Ayah("ayah"), Community("community"), Compose("compose"),
 }
 enum class ModeratorMessageKind(val code: String) { Question("question"), Report("report"), Suggestion("suggestion") }
 enum class SignInReason(val code: String) {
-    Ask("ask"), Answer("answer"), Send("send"), Moderators("moderators"), Settings("settings"),
+    Ask("ask"), Answer("answer"), Send("send"), Comment("comment"), Helpful("helpful"), Moderators("moderators"),
+    Settings("settings"),
 }
 enum class SignInResult(val code: String) { Done("done"), Cancel("cancel"), Error("error") }
 
 enum class CoreTask(val code: String) {
-    Tilawa("tilawa"), FindVerse("find_verse"), OpenAyah("open_ayah"), SaveAyah("save_ayah"),
+    Tilawa("tilawa"), FindVerse("find_verse"), OpenAyah("open_ayah"), FindWords("find_words"), SaveAyah("save_ayah"),
 }
 enum class SecondsBucket(val code: String) {
     UpToFive("0-5"), FiveToTen("5-10"), TenToThirty("10-30"), ThirtyToSixty("30-60"), More("60+"),
