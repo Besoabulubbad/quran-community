@@ -85,7 +85,6 @@ import app.qurancommunity.core.designsystem.resources.ic_user_round
 import app.qurancommunity.core.designsystem.resources.ic_users_round
 import app.qurancommunity.core.designsystem.resources.ic_video
 import app.qurancommunity.core.designsystem.resources.ic_volume_2
-import app.qurancommunity.core.designsystem.resources.ic_wheat
 import app.qurancommunity.core.designsystem.resources.ic_wifi_off
 import app.qurancommunity.core.designsystem.resources.ic_x
 import org.jetbrains.compose.resources.DrawableResource
@@ -121,11 +120,12 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Settings(Res.drawable.ic_settings),
     Reminders(Res.drawable.ic_bell),
     ReminderSet(Res.drawable.ic_bell_ring),
-    PortalDhikr(Res.drawable.ic_book_open),
-    PortalDiyaa(Res.drawable.ic_wheat),
-    PortalFurqan(Res.drawable.ic_scale),
+
+    // The sections on الذكر (ICONS.md): ادرس، الضياء، الفرقان
+    SectionStudy(Res.drawable.ic_door_open),
+    SectionDiyaa(Res.drawable.ic_sun),
+    SectionFurqan(Res.drawable.ic_scale),
     MushafAndListening(Res.drawable.ic_book_open_text),
-    Doors(Res.drawable.ic_door_open),
     Community(Res.drawable.ic_users_round),
     Collections(Res.drawable.ic_folder),
     Live(Res.drawable.ic_radio),

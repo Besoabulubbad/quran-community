@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -330,9 +331,9 @@ fun SurahBand(name: String, details: String, modifier: Modifier = Modifier, basm
         BasicText(details, style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center))
         Divider()
         if (basmala != null) {
-            BasicText(
-                basmala.joinToString(" "),
-                style = AppTheme.text.quranCard.copy(color = colors.text, textAlign = TextAlign.Center),
+            QuranText(
+                AnnotatedString(basmala.joinToString(" ")),
+                AppTheme.text.quranCard.copy(color = colors.text, textAlign = TextAlign.Center),
             )
         }
     }
