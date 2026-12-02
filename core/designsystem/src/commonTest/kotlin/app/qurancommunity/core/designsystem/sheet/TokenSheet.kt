@@ -30,7 +30,7 @@ val designSystemSnapshots = listOf(
     SnapshotCase("tokenSheet_colors") { ColorSheet() },
     SnapshotCase("tokenSheet_text") { TextSheet() },
     SnapshotCase("tokenSheet_icons", fullMatrix = true) { IconSheet() },
-)
+) + componentSnapshots
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

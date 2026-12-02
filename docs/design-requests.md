@@ -68,3 +68,11 @@ The spec's examples were produced by different rules (no single rule gives «ع�
 2. **The small alif is optional, not ا.** The simple text writes it in 3,330 places that people type without an alif («على» 428, «ذلك» 280, «هذا» 190, «الرحمن» 157). Turning it into ا (SEARCH-ENGINE §2.2) would make them unfindable as typed. Both «هذا» and «هاذا» find the word.
 3. **Step 2 affixes:** the accusative alif (صبرا) is accepted as an ending, as the spec's own example needs. صبروا and فاصبر are not affix forms of صبر, so «الصبر والصلاة» is 2 at step 2; the spec's 4 (adding 13:22 and 31:17) comes at «كل الصيغ», where the counts are 2 / 2 / 4 / 7. «انهار جنه» at «كل الصيغ» is 42, as the design says.
 4. **Drawings:** every drawing of a word finds it: the simple text, the Mushaf's own drawing (1,378 words such as الصلوة، الحيوة، اليل، إسرءيل), the small alif, and the open taa (16 nouns, 52 places; the verb «لعنت» 7:38 excluded). A one-letter search («ق») finds only the opening, not «فوق».
+
+## 9. Component details the tokens do not give (Phase 5, 2026-12-02)
+
+Found while building the basic components of DESIGN-SYSTEM §6. Each uses a stand-in until you decide:
+
+1. **Spoken labels.** Icon buttons, the clear button, the switch states, back: TalkBack and VoiceOver need words («رجوع», «امسح», «مفعّل» / «متوقف», «المزيد»…). COPY.md has none. Today the components take them from each screen; please add the standard ones to COPY.md.
+2. **The press overlay.** §6 says pressed is a `surfaceSunk` overlay but not how strong. The code uses 60% `surfaceSunk` over the component. Please give the opacity (or a token).
+3. **The search field's active border** is 1.5 in §6, but the tokens have only `border.hairline` (1) and `border.focus` (2). The code uses `border.focus`. Please add `border.active: 1.5` or confirm 2.

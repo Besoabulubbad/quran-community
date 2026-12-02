@@ -71,9 +71,9 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
 
         private const val CHANGE_THRESHOLD = 0.005f
 
-        /** Every case in `PreviewVariants.Four`; cases marked `fullMatrix` in all of `PreviewVariants.Matrix`. */
+        /** Every case in `PreviewVariants.Standard`; cases marked `fullMatrix` in all of `PreviewVariants.Matrix`. */
         fun screenshotParameters(cases: List<SnapshotCase>): List<Array<Any>> = cases.flatMap { case ->
-            val variants = if (case.fullMatrix) PreviewVariants.Matrix else PreviewVariants.Four
+            val variants = if (case.fullMatrix) PreviewVariants.Matrix else PreviewVariants.Standard
             variants.map { arrayOf<Any>(case, it) }
         }
     }

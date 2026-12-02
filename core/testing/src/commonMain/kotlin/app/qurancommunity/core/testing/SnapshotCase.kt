@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
  * [ScreenshotSuite] on Android (Robolectric) and `verifySnapshots` on iOS (simulator).
  *
  * Images are `<name>_<variant>.png` under `<module>/screenshots/<androidHostTest|iosSimulatorArm64>/`. Every case runs
- * in `PreviewVariants.Four`; [fullMatrix] adds the 320 dp width on Android for a default state.
+ * in `PreviewVariants.Standard`; [fullMatrix] adds the 320 dp width on Android for a default state.
  */
 class SnapshotCase(
     val name: String,

@@ -41,8 +41,9 @@ private const val IOS_CHANGE_THRESHOLD = 0.005f
  * }
  * ```
  *
- * Renders every case in the four shipped variants with Compose's Skiko test runtime on the simulator and records or
- * verifies `<name>_<variant>.png` under `screenshots/iosSimulatorArm64/` (Roborazzi's experimental iOS support; iOS
+ * Renders every case in the standard variants (light and dark at 100, 130 and 200 %) with Compose's Skiko test
+ * runtime on the simulator and records or verifies `<name>_<variant>.png` under `screenshots/iosSimulatorArm64/`
+ * (Roborazzi's experimental iOS support; iOS
  * needs an explicit file name per capture). Every case runs even if an earlier one fails, and the failure lists them
  * all.
  */
@@ -50,7 +51,7 @@ private const val IOS_CHANGE_THRESHOLD = 0.005f
 fun verifySnapshots(cases: List<SnapshotCase>) {
     val failures = mutableListOf<String>()
     cases.forEach { case ->
-        PreviewVariants.Four.forEach { variant ->
+        PreviewVariants.Standard.forEach { variant ->
             val fileName = "${case.name}_${variant.id}.png"
             try {
                 runSkikoComposeUiTest(
