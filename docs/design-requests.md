@@ -44,3 +44,18 @@ v7 is adopted as the UI. Where its files say otherwise on these points, the owne
 6. **Spelling forms example:** «عباد = 12 (11 + 1)» does not reproduce. The standalone word gives 10 + 1 (الزخرف ١٩ with the small alif); with prefixes 20 + 1; v7 lists الفرقان ٦٣ («وَعِبَادُ», prefixed) among the 11. The app computes the real counts; only the sample needs fixing.
 7. **Word ranges** in `data/*.json` count words in the **Tanzil simple text** (pause marks and the basmala prefix removed), as the build checks them, not in KFGQPC word order (DESIGN-SYSTEM §highlight). The app maps them onto the Mushaf's words.
 8. **Name:** «مجتمع القرآن» is now the app's name (ADR 0019).
+
+## 7. Notes on v8 (2026-12-02, ADR 0022)
+
+1. **§6 still applies.** v8 has not taken in the alignment list: Digital Khatt for verses outside the Mushaf and as the page fallback (not KFGQPC HAFS, not skeletons); «تلاوة» with the hizb and the two sun-based reminders (D2 and A1 still show a clock time and amounts); play scope and the sleep timer on the player; word ranges in Tanzil order. Please update `DESIGN-SYSTEM.md` (fonts, highlight) and D2, A1, E3.
+2. **SEARCH-ENGINE §6 test numbers:**
+   - «عباد» is **14 places in 14 ayahs** on the matching text. 39:16 and 43:68 «يا عباد» are two words in the simple text; the 12 counts Mushaf words, where يَٰعِبَادِ is one.
+   - «الصبر والصلاة» is 2 at step 1 and **2 at step 2** (the §3.3 affixes do not turn صبروا or واصبر into صبر), 2 at «كل الصيغ» (the noun صَبْر and the verb صَبَرَ are different word forms), and 7 by root. «adds 13:22, 31:17» happens only at the root step.
+   - C6's «١٢ موضعًا في ١٢ آية» should read 14.
+3. **#75 is answered:** roots and word forms come from QUL (ADR 0012); the Quranic Arabic Corpus is not used. «كل الصيغ» and «الجذر» need no flag.
+4. **#52 is answered:** zero-result words with consent, unlinked (ADR 0020, tracking plan).
+5. **Replies are full threads** (owner, ADR 0022), not one level: B6 needs nested replies that stop indenting at a set depth, then «ردّاً على [اسم]».
+6. **Trust:** «مشارك فاعل» grants trust automatically (owner); H9's switch and H7's trust row show that. Moderators need **one-tap actions on any post, reply, comment or message**: on the item and on the author's profile, without leaving the place. Please design that menu.
+7. **Live comments** are instant and moderated during the live (owner): signed-in only, slow mode, delete, mute 10 min, hide on reports.
+8. **Collections** stay on the device without sign-in (ADR 0012), although they now sit under «حسابي». D1 must show مجموعاتي to signed-out people too.
+9. **Starting roles** are عضو، مراجع، مشرف، مدير، المالك (ADR 0006); H10's «مشرف أول» is an example of a new role.

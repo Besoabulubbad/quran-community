@@ -1,6 +1,7 @@
 # 0018 — Design v7 is adopted as a UI change; decided product behaviour stands
 
 - **Status:** accepted
+- **Later change:** Amended by [0022](0022-design-v8.md) (design v8: search engine, forms panel dropped, more first-APK features); its other decisions stand
 - **Date:** 2026-11-28
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** design, product, scope

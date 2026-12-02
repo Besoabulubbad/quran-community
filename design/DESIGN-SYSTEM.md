@@ -1,8 +1,8 @@
-# Design system: مجتمع القرآن (v7)
+# Design system: مجتمع القرآن (v8)
 
-This file and `tokens.json` are the only source of truth for how the app looks. They replace every older design file (v1–v6).
+This file and `tokens.json` are the only source of truth for how the app looks. They replace every older design file (v1–v7).
 
-**Structure (v7):** four tabs: **الذكر** (first), **المجتمع**, **القرآن**, **الإعدادات**. A mini player sits above the tab bar on every tab. Outside the app: home-screen widgets, the notification player, the lock screen and notifications (§10).
+**Structure (v8):** four tabs: **الذكر** (first), **المجتمع** (opens on البثوث), **القرآن**, **الإعدادات** (with الإدارة for moderators). A mini player sits above the tab bar on every tab. Outside the app: home-screen widgets, the notification player, the lock screen and notifications (§10).
 
 **Rules for Claude Code**
 1. **No raw values in screens.** Every colour, size, space, radius, font and duration comes from `tokens.json` through `code/AppTokens.kt`. A hex code, `.dp`, `.sp` or millisecond literal in a screen file is a bug.
@@ -22,7 +22,7 @@ This file and `tokens.json` are the only source of truth for how the app looks. 
 | Honest data | Unknown values show «لا نعرف». Sample data shows «بيانات مثال». |
 | Simple surface, deep layers | Each screen shows what most people need. Options for deeper study sit one level down (a sheet or a link), never on the first screen. |
 | One look | Paper, white cards, hairlines and one blue accent, everywhere except the Moon page. |
-| The text as written | Search shows how each word is written in the Mushaf (spelling forms), not only where it is. |
+| The text as written | Results always show the verse exactly as written in the Mushaf, with the matched words highlighted in place. |
 | Built to grow | New content goes into existing patterns (a row, a section, a door) instead of new screens (§8). |
 
 ---
@@ -58,8 +58,7 @@ Every text pair below passes WCAG AA (4.5:1 for text, 3:1 for icons), checked wi
 | `onInverseMuted` | #B5B0A6 | #57534C | Reciter name and inactive icons in the player | 7.9 / 6.3 |
 | `inverseTrack` | #4A4740 | #B5B0A6 | Player progress track | — |
 | `scrim` | #1D1C1A at 40% | #000000 at 60% | Behind sheets | — |
-| `formAlt` | #8A4B0F | #E8A86B | The second spelling form of a word in search results, always with a wavy underline and a label | 6.8 / 8.1 on surface |
-| `formAltTint` | #F6E9D8 | #3A2A18 | Label behind «بالألف الصغيرة» etc. | formAlt on it 5.7 / 6.7 |
+| `formAlt` / `formAltTint` | #8A4B0F / #F6E9D8 | #E8A86B / #3A2A18 | Reserved (no longer used for search after v8). Keep for later use; do not use for decoration. | 6.8 / 8.1 on surface |
 | `accentSoft` | #9DB4DE | #3A4D6E | WeekStrip «started» days | (non-text) |
 | `accentRing` | #4A6496 | #3A4D6E | The track of the تلاوة ring on `accent` | (non-text) |
 
@@ -193,17 +192,17 @@ Each component lists its tokens. States: default, pressed (`surfaceSunk` overlay
 
 **SectionTiles** (الذكر). Three tiles in a row: ادرس، الضياء، الفرقان. Same as ScopeTile; a section not ready is dashed with «قريبًا». Driven by data (§8).
 
-**CommunitySegments.** A row of chips under the المجتمع title: النقاش، البثوث، الفيديوهات، المشرفون. One is on. Swiping the content moves between them.
+**CommunitySegments.** A row of chips under the المجتمع title: البثوث (default)، النقاش، الفيديوهات، المشرفون. One is on. Swiping the content moves between them.
 
-**FAB** («اسأل أو شارك»). `inverse` pill, height `fab`, on the end side above the MiniPlayer, only on النقاش. Opens Compose.
+**FAB** («اسأل أو شارك»). `inverse` pill, height `fab`, on the end side above the MiniPlayer, only on النقاش. Opens the rich Compose.
 
 **SignInSheet.** Shown only when a signed-out user acts (ask, answer, send, message moderators). Icon circle, «سجّل دخولك لتشارك», one line on why, «المتابعة بحساب Google» (primary), «ليس الآن». Returns the user to the exact place after sign-in.
 
 **ModeratorInbox** (المشرفون). Segmented سؤال / بلاغ / اقتراح, a message field with «أرفق آية», «أرسل»; then «رسائلك» rows with a status tag (`accentTint` «تم الرد», `reflectTint` «قيد المراجعة»).
 
-**SpellingForms** (search results). Under the count: «كيف كُتبت في المصحف» and one card per written form, each showing the form in `quranCard` at 22 sp and «description ، count». The primary form uses `accent`; every other form uses `formAlt` + wavy underline (1 dp, offset 8). The selected form card has a 1.5 `accent` border; tapping filters the results. In results, the matched word takes its form's mark, and an alternate form adds a label («بالألف الصغيرة») on `formAltTint` next to the ref. Shown only when a search has more than one form.
+**SmartLine** (search results). When smart search widened the query, one line on `accentTint` with a `bulb` icon says what it did (SEARCH-ENGINE.md §3.2), then chips for the counts at this step and the narrower one, and a link to the next wider step. Never shown for a plain step-1 result.
 
-**LiveBanner.** `accent` card at the top of المجتمع › النقاش, only when a live is on now or starts within 24 hours. Shows: «مباشر الليلة ، على تيك توك», title, «مع host ، audience», time. Action «ذكّرني» (white pill) or «افتح في تيك توك» when live.
+**LiveBanner.** Removed in v8: the live now appears as the LiveNowCard at the top of البثوث.
 
 **LiveRow.** Title `subhead`, host `meta`, then an audience tag (`accentTint`) and the time. Trailing bell («ذكّرني»), `accent` when set.
 
@@ -235,15 +234,57 @@ Each component lists its tokens. States: default, pressed (`surfaceSunk` overlay
 
 **EmptyState.** An invitation, not an apology: title `subhead`, one line `bodyS`, one button.
 
+**SurahBand** (reader). At the start of a surah: hairlines above and below, the name (`title`), «مكية/مدنية ، n آية ، ترتيبها في المصحف n» (`meta`). The basmala follows on its own line in the Quran font, not numbered (الفاتحة: numbered as ayah 1; التوبة: no basmala).
+
+**ReaderTopBar.** Back, the surah name with a chevron (tap → surah list), «الجزء n ، الحزب n ، الربع n» (`meta`) updating as pages turn, search, index. **PageBar** at the bottom: «الصفحة n» and «من ٦٠٤». **Tap selects the whole ayah only; there is no word selection.**
+
+**LiveNowCard** (البثوث). The `accent` card when a live is on: live dot (`live` on dark: use dark `live`), «مباشر الآن ، n يتابعون», title, «مع host ، audience ، started n ago», white pill «ادخل البث والتعليقات».
+
+**LiveRoom.** Top bar with the live dot, viewers and comment count. A card: title, host, audience, topic, and the primary button «شاهد البث على تيك توك» (TikTok lives cannot be embedded). A pinned verse (VerseCard on `surfaceSunk`, label «مثبّتة من المقدّم»). The comment list, newest at the bottom. CommentComposer at the bottom. Caption «التعليقات تُحذف عند انتهاء البث».
+
+**LiveComment.** Name (`label`), GradeBadge, optional «مشرف» tag (`inverse`), time (`caption`), text (`bodyS`), VerseChips inline. Moderators get a menu: ثبّت، علّم كسؤال، احذف، اكتم ١٠ د.
+
+**CommentComposer / ReplyComposer.** A pill field (`surface`, `lineStrong`), quote icon (adds a verse via the picker), send icon. The reply composer can carry a sub-question tag («السؤال ١») and requires a verse for answers.
+
+**VerseChip.** `accentTint` pill with a small quote icon and the ref («البقرة ١٥٥»). Created by typing a reference in any composer or by the picker. Tap opens the verse in a sheet with the AyahSheet actions.
+
+**QuestionCard** (feed). Who-line, title (`subhead`), VerseChips, then «n أسئلة ، n أجوبة ، أفضل رد مختار» (`meta`).
+
+**Thread.** The question: who-line, title, every attached verse as a VerseCard (a range shows its first verse and «اعرض n آيات»), the numbered sub-questions (numbers in `accentTint` circles), «مفيد n» and «أتابعه». Then «n أجوبة» sorted by «الأكثر فائدة».
+
+**AnswerCard.** Optional «أفضل رد» tag on top (`accentTint`), who-line, optional sub-question tag («عن السؤال ٢»), text with VerseChips, attached VerseCards, «مفيد n» and «ردّ». Replies are one level deep, indented with a 2 dp `line` on the start side.
+
+**Compose (rich).** Segmented type, title field, «الآيات» list (rows: ref, «آية واحدة» or «مقطع ، n آيات», remove; «أضف»), «الأسئلة» list (numbered; «أضف سؤالًا»), optional details (typing a reference makes a VerseChip), moderation note, «انشر».
+
+**VersePicker.** Full-screen. Segmented «بالبحث» (the same smart search, with checkboxes on results) / «بالسورة والرقم» (surah, then ayah or range). A range row «مقطع: من … إلى …». The top-bar action shows the count («أضف ٢»).
+
+**GradeBadge.** `accentTint` pill, five 4 dp dots (filled = `accent`), the grade name (`caption`, 500): جديد، مشارك، مشارك فاعل، متمرّس، من أهل المجتمع. It shows participation, not knowledge or piety. Shown next to names in posts, replies, comments and member lists.
+
+**QuranWidget** (4×2). The mark, «القرآن», «آخر قراءة: surah ، الصفحة n», «افتح»; a search pill; a player row with the current ayah and reciter, previous, play/pause, next.
+
+### Moderator components (الإدارة)
+
+**AdminRow.** Title (`subhead`), description (`meta`), the permission key (`caption`, `textFaint`), an optional count Badge, chevron. Grouped under «ينتظرك», «المحتوى», «الأعضاء والإعدادات».
+
+**QueueCard.** Who-line with type, time and trust («ثقة: لا»), the post as members would see it, then «اقبل» (primary) and «ارفض» (secondary in `danger` text). «افتح سجل الكاتب» link.
+
+**ReasonSheet.** Multi-select reason chips (بلا آية، تأمّل يُقدَّم كأنه نص، نص يُنسب للقرآن مكتوب باليد، إساءة، خارج الموضوع), an optional message, «ارفض وأرسل السبب».
+
+**FormField.** Label (`meta`) over a 44-high field (`surface`, `lineStrong`, radius `m`); multi-line 72 min.
+
+**Stepper.** − value + for point values (32 circles, `lineStrong`).
+
+**DayPicker.** Seven 32 circles (س ح ن ث ر خ ج); selected = `accent` fill.
+
 ---
 
 ## 7. Patterns
 
 - **The ayah is the hub.** Anywhere a verse appears (reader, search, doors, collections, posts, تذكرة), tapping it opens the same AyahSheet.
-- **Spelling forms.** Matching runs on a normalised copy (§ Search) where the small alif becomes ا. Grouping uses the KFGQPC Uthmani word with harakat and Quranic marks removed but letters and the small alif (U+0670) kept. Forms are named from a fixed list: بالألف / بالألف الصغيرة / بالتاء المفتوحة (رحمت) / بالواو (الصلوٰة) / other. Example: «عباد» = 12 places: عِبَادُ ×11, عِبَٰدُ ×1 (الزخرف ١٩).
-- **Search.** One field. The default search is **forgiving**: it ignores tashkeel and tatweel, treats أ إ آ ٱ as ا, ى as ي, ة as ه, ؤ as و, ئ as ي, and matches phrases across word boundaries. It runs on the Tanzil simple text, normalised in a copy, never edited. «يا ايها الذين امنوا» must return 89 ayahs in 20 surahs. Results: count, surah chips, then VerseCards grouped by surah in Mushaf order, matched words highlighted. **Options one level down** («خيارات البحث» sheet): type (عبارة default / كلمة كاملة / جذر / مطابق), range (كل القرآن / سورة / جزء / حزب), extra words (مع / أو / بدون).
+- **Spelling (internal).** Matching runs on a normalised copy (§ Search) where the small alif becomes ا. Grouping uses the KFGQPC Uthmani word with harakat and Quranic marks removed but letters and the small alif (U+0670) kept. Results do not show a forms panel (v8): every form is simply highlighted where it is, as written. Example: «عباد» = 12 places, including عِبَٰدُ (الزخرف ١٩).
+- **Search.** One engine everywhere, specified in full in **SEARCH-ENGINE.md** (smart widening, several words in one ayah, manual options, live results while typing, highlights on the Mushaf text).
 - **Going back.** After any jump into the reader (from search, تذكرة, a door, a video), the back button returns to where the user came from, and the last reading position is never overwritten by a jump.
-- **Navigation.** Four tabs with their own back stacks. Deep links: `/dhikr`, `/moon`, `/community/{segment}`, `/live/{id}`, `/quran`, `/quran/page/{n}`, `/quran/ayah/{s}:{a}`, `/search?q=`, `/settings/tilawa`. Widgets and notifications only use these.
+- **Navigation.** Four tabs with their own back stacks. Deep links: `/dhikr`, `/moon`, `/community/{segment}`, `/live/{id}`, `/live/{id}/room`, `/post/{id}`, `/admin/{section}`, `/quran`, `/quran/page/{n}`, `/quran/ayah/{s}:{a}`, `/search?q=`, `/settings/tilawa`. Widgets and notifications only use these.
 - **تلاوة (daily reading).** Default one hizb a day, in order 1 → 60 (60 days for the whole Quran); options ربع حزب / نصف حزب / حزب / جزء. A page counts as read after 20 s on it or when its last ayah is played. Finishing the portion shows «أتممت تلاوة اليوم». Reading past it counts toward tomorrow. Progress is on the device and syncs when signed in.
 - **Lives.** Each live has: title, host, audience (للجميع / للمبتدئين / للأخوات / للأطفال), topic (a verse range, a door or free text), type (تلاوة / أسئلة / تدبّر), time, repeat rule, platform link. TikTok lives open TikTok (browser fallback).
 - **Saving.** «احفظ» opens the add-to sheet with checkmarks; the toast confirms and offers «غيّر». Collections live on the device and sync when signed in.
@@ -259,7 +300,9 @@ The structure is data-driven so new content costs little.
 |---|---|---|
 | Section tiles in الذكر (ادرس، الضياء، الفرقان…) | A list of `Section { id, title, subtitle, icon, enabled }` | One entry and its screen |
 | Cards on الذكر | A list of `DhikrCard` (tilawa, week, moon, tadhkira, tiles), ordered by remote config | One entry; reorder without a release |
-| المجتمع segments | A list of `CommunitySegment` (النقاش، البثوث، الفيديوهات، المشرفون) | One entry |
+| المجتمع segments | A list of `CommunitySegment` (البثوث، النقاش، الفيديوهات، المشرفون) | One entry |
+| ادرس topics | JSON topics (formerly «الأبواب») rendered by one template | Content only |
+| Admin sections | A list of `AdminSection { id, title, permission, countSource }` | One entry and its screen |
 | Widgets | Each widget reads the same repositories as its screen and opens one deep link | One widget class |
 | ادرس | A list of `StudyEntry { type: door | tool, … }`. Today: doors only | A door = JSON in `abwab` using the one door template; a tool = one entry + its screen |
 | Doors | One `DoorTemplate` renders sections of VerseCards from JSON | Content only, no code |
@@ -296,7 +339,7 @@ Android with Jetpack Glance, iOS with WidgetKit. Radius 24, padding 12, `surface
 
 | Widget | Android | iOS | Shows | Opens |
 |---|---|---|---|---|
-| Quick bar | 4×1 | Lock screen + Control Center button | «ابحث في القرآن» field and a play/pause for the last recitation | `/search` with the keyboard open; play toggles without opening the app |
+| القرآن | 4×2 | Medium; plus a lock-screen and Control Center button for search | The mark, «القرآن», the last page, «افتح», a search pill, and a player row (ayah, reciter, previous, play/pause, next) | «افتح» → `/quran/page/{n}`; search → `/search` with the keyboard open; player controls act without opening the app |
 | تلاوة | 2×2 | Small, and a lock-screen ring | ProgressRing (64), «تلاوة اليوم», the portion | `/quran/page/{n}` at the right page |
 | Moon | 2×2 | Small | Tonight's moon (always `color.dark`), «الليلة n», lit % | `/moon` |
 | تذكرة | 4×2 | Medium | A short full verse (only verses that fit in full), its ref; changes daily | `/quran/ayah/{s}:{a}` |
@@ -367,3 +410,13 @@ The master is `brand/svg/mark.svg`. Its colour comes from `currentColor`.
 | Lockup | Icon + wordmark for «عن التطبيق» | `brand/png/lockup.png` |
 
 The app icon follows the system shape (squircle, circle, etc.). Never bake rounded corners into the Android foreground or the iOS 1024 file.
+
+---
+
+## 12. Live comments and the community rules in the UI
+
+- **Live comments** exist only while a live is on. When the host or a moderator ends the live (or the scheduled end passes by 30 minutes), the server deletes all comment texts. Only report records (without text) stay for the member log. The UI says so in the composer and on the ended screen.
+- **Answers** must carry at least one verse; questions may have any number of verses, ranges and sub-questions.
+- **Best answer:** chosen by the asker, or by a moderator. +10 points to the author by default (H8).
+- **Helpful («مفيد»):** one per member per item. +1 to the author by default. The count is shown; who pressed it is not.
+- **Grades and points** follow H8. The text «الدرجة تُظهر مشاركة العضو، لا علمه ولا تقواه» appears wherever grades are explained.

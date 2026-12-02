@@ -1,16 +1,17 @@
-# مجتمع القرآن: design handoff v7
+# مجتمع القرآن: design handoff v8
 
-This package replaces v6 and the v5 package (المفلحون). v7 is the full system: four tabs (الذكر، المجتمع، القرآن، الإعدادات), a mini player everywhere, the Quran engine with spelling-aware search, daily تلاوة, home-screen widgets, the notification player and notifications. It is built to grow and measured after release.
+This package replaces v7, v6 and the v5 package (المفلحون). v8 applies the owner review of 2 December 2026 and restores the moderator suite. v7 is the full system: four tabs (الذكر، المجتمع، القرآن، الإعدادات), a mini player everywhere, the Quran engine with spelling-aware search, daily تلاوة, home-screen widgets, the notification player and notifications. It is built to grow and measured after release.
 
 ## Read in this order
 
 1. **`DESIGN-SYSTEM.md`**: the strict rules, colours, type, spacing, components and patterns. Everything visual comes from here.
 2. **`tokens.json`** and **`code/AppTokens.kt`**: the values. No raw values in screens.
    **`ICONS.md`**: every icon by place. **`brand/`**: the mark ق, app icons, splash, notification icon, store graphics (rules in DESIGN-SYSTEM §11).
-3. **`SCREENS.md`**: every screen, by code, with its content and behaviour.
-4. **`screens/*.png`**: one image per screen code (A1–F1, widgets and notifications E1–E5). `board/index.html` shows them all with notes.
+3. **`SCREENS.md`**: every screen, by code, with its content and behaviour, including the moderator suite (H1–H13).
+   **`SEARCH-ENGINE.md`**: exactly how search works (smart and manual), the data it needs, and the tests it must pass.
+4. **`screens/*.png`**: one image per screen code (A–D tabs, H moderators, E outside the app, G identity, F first launch). `board/index.html` shows them all with notes.
 5. **`UX-STRATEGY.md`**: core tasks and targets, the four uncertain places, and **the plan to keep improving after release**. Analytics, flags and experiment slots in it must be built from day one.
-6. **`DECISIONS.md`**: v5 decisions (data, Firebase, fonts, licences, sign-in, analytics) still stand; v6 decisions #37–52 and v7 decisions #53–64 override anything about look and navigation; where v6 and v7 differ, v7 wins. #52 is open for the owner.
+6. **`DECISIONS.md`**: v5 decisions (data, Firebase, fonts, licences, sign-in, analytics) still stand; v6 #37–52, v7 #53–66 and v8 #67–77 override anything about look and navigation; the latest wins. Open for the owner: #52 (zero-result queries) and #75 (root/lemma data licence).
 
 ## Content data (unchanged from v5)
 
@@ -42,7 +43,9 @@ This package replaces v6 and the v5 package (المفلحون). v7 is the full s
   - «يا أيها الناس»: 20
   - «يا أيها النبي»: 13
   - «الصابرين»: 14
-  - «عباد»: 12 places, 11 written with alif and 1 with the small alif (الزخرف ١٩)
+  - «عباد»: 12 places in 12 ayahs
+  - «الصبر والصلاة»: 2 ayahs as a phrase, 4 with both words
+  - «انهار جنه»: 0 as a phrase, 6 with both words as typed, 42 in 28 surahs with all forms
 - The door counts and their word ranges.
 - The moon phase, calculated on the day of viewing.
 

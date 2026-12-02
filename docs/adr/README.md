@@ -38,6 +38,7 @@ Design and content decisions made with the designer live in [`design/DECISIONS.m
 | [0019](0019-app-name.md) | The app is called «مجتمع القرآن» | accepted | 2026-11-28 |
 | [0020](0020-analytics-v7.md) | Analytics for design v7: remote settings, more events, zero-result searches; no A/B tests | accepted | 2026-11-28 |
 | [0021](0021-rename-to-qurancommunity.md) | The codebase, application id and repository are renamed to `qurancommunity` | accepted | 2026-11-28 |
+| [0022](0022-design-v8.md) | Design v8: the owner review of 2 December, the search engine, and the community rules | accepted | 2026-12-02 |
 
 ## How these were decided
 

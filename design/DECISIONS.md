@@ -106,3 +106,19 @@ These override v6 where they differ (#38, #42, #43, #44, #50 are replaced).
 | 64 | Notifications: تلاوة reminder, live reminder, answers, moderator replies; each its own channel, all off until turned on in context. | Design (from #29) |
 | 65 | The mark is the letter ق (option C, refined): paper on accent for the app icon; used only for the app icon, splash, notification icon, stores and «عن التطبيق». No sacred text or places in any icon. | Owner (choice), design (rules) |
 | 66 | Lucide is the only icon set; the full map is in ICONS.md. | Design |
+
+## v8 decisions (2026-12-02)
+
+| # | Decision | Owner |
+|---|---|---|
+| 67 | الذكر order: search → moon → تلاوة → تذكرة → tiles → time with the Quran this week (bottom). تذكرة has no door name; tiles have no descriptions. | Owner |
+| 68 | The Moon page gets back the rise and set angles as a sky drawing («مسار القمر الليلة»), plus the top-down compass. | Owner |
+| 69 | «الأبواب» are renamed «موضوعات» in the UI (not «مجموعات», to avoid a clash with «مجموعاتي»). | Owner (rename), design (word) |
+| 70 | المجتمع opens on البثوث, with no live filters. A live room with live comments; comments are deleted when the live ends. النقاش has no live banner. | Owner |
+| 71 | Rich questions: any number of verses and ranges, numbered sub-questions, details with reference-to-chip; a verse picker that adds several at once. Threads with best answer, «مفيد», sub-question tags and one-level replies. | Owner (flexibility), design (details) |
+| 72 | القرآن tab: search and the index only. مجموعاتي moves to الإعدادات › حسابي. | Owner |
+| 73 | The reader selects whole ayahs only; no word selection (C3 word tap removed). Opening a surah shows its band and details. | Owner |
+| 74 | Search: live results while typing with the controls visible; plain highlights on the Mushaf text, no forms panel (replaces #58); several words in one ayah; smart widening (phrase → all words → all forms → root → spelling) that says what it did; a manual mode. Full spec: SEARCH-ENGINE.md. | Owner |
+| 75 | Root and lemma data source (licence) for «كل الصيغ» and «الجذر». | **Owner, open** |
+| 76 | A dedicated القرآن widget (open, search, play) replaces the quick bar. | Owner |
+| 77 | The moderator suite is restored and extended: hub, review, reports, lives, live chat moderation, members, member page, points and grades, moderation settings, roles, member messages, announcements, feedback. Profile shows grade and points; grades explained. | Owner |
