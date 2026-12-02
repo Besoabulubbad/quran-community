@@ -25,21 +25,21 @@ import kotlin.test.assertTrue
  * promises no oracle can vouch for on its own: every drawing of every word finds that word, the ladder only widens,
  * and the way a query is typed (marks, hamza, tatweel, spaces) never changes the answer.
  */
-class SmartSearchDifferentialTest : PlatformTest() {
+abstract class SmartSearchSuite : PlatformTest() {
 
-    private val sources = QuranSources.instance
-    private val oracle by lazy { SmartOracle(sources) }
-    private val engine by lazy {
+    internal val sources = QuranSources.instance
+    internal val oracle by lazy { SmartOracle(sources) }
+    internal val engine by lazy {
         // Real dispatchers and runBlocking: these suites run for minutes, past runTest's virtual-time timeout.
         val dispatchers = DefaultDispatcherProvider()
         val provider = QuranDatabaseProvider(newTestStorage())
         IndexedQuranSearch(provider, SqlQuranReader(provider, dispatchers), dispatchers)
     }
 
-    private val vocabulary: List<String> by lazy { sources.ayahs.flatMap { it.tokens }.distinct() }
+    internal val vocabulary: List<String> by lazy { sources.ayahs.flatMap { it.tokens }.distinct() }
 
     /** Every drawing of every word: the simple text's, and the Mushaf's where the Mushaf word is that word alone. */
-    private val drawings: List<Triple<AyahKey, Int, String>> by lazy {
+    internal val drawings: List<Triple<AyahKey, Int, String>> by lazy {
         sources.ayahs.flatMap { ayah ->
             val own = ayah.tokens.mapIndexed { w, token -> Triple(ayah.key, w, token) }
             val mushaf = ayah.groups.withIndex().filter { (_, g) -> g.first == g.last }
@@ -48,8 +48,7 @@ class SmartSearchDifferentialTest : PlatformTest() {
         }
     }
 
-    @Test
-    fun `every word of the Quran, and every drawing of it finds it`() = runBlocking {
+    internal fun everyWordAndDrawing() = runBlocking {
         val problems = mutableListOf<String>()
         val cache = HashMap<String, SmartResult>()
         vocabulary.forEach { word -> problems += compareSmart(word, cache) }
@@ -63,13 +62,14 @@ class SmartSearchDifferentialTest : PlatformTest() {
         report("every word (${vocabulary.size}) and every drawing of every word (${drawings.size})", problems)
     }
 
-    @Test
-    fun `every pair of adjacent words, and every ayah`() = runBlocking {
+    internal fun pairsAndAyahs(part: Int) = runBlocking {
         val problems = mutableListOf<String>()
         val pairs = sources.ayahs.flatMap { a -> a.tokens.zipWithNext { x, y -> "$x $y" } }.distinct()
+            .filterIndexed { i, _ -> i % PARTS == part }
         pairs.forEach { problems += compareSmart(it) }
         // Each ayah, quoted: step 1 compared in full (widening many words is covered by the pairs and random suites).
-        sources.ayahs.forEach { ayah ->
+        val ayahs = sources.ayahs.filterIndexed { i, _ -> i % PARTS == part }
+        ayahs.forEach { ayah ->
             val words = ayah.tokens.take(MAX_WORDS)
             val text = "«${words.joinToString(" ")}»"
             val cache = HashMap<String, SmartResult>()
@@ -79,11 +79,10 @@ class SmartSearchDifferentialTest : PlatformTest() {
                 problems += "${ayah.key.surah}:${ayah.key.ayah} does not find itself"
             }
         }
-        report("${pairs.size} adjacent pairs and ${sources.ayahs.size} ayahs", problems)
+        report("${pairs.size} adjacent pairs and ${ayahs.size} ayahs (part ${part + 1} of $PARTS)", problems)
     }
 
-    @Test
-    fun `random queries across ayahs, quoted, scoped and too long`() = runBlocking {
+    internal fun randomSmart() = runBlocking {
         val problems = mutableListOf<String>()
         val random = Random(SEED)
         repeat(SAMPLES) { i ->
@@ -98,8 +97,7 @@ class SmartSearchDifferentialTest : PlatformTest() {
         report("$SAMPLES random smart queries", problems)
     }
 
-    @Test
-    fun `random manual searches`() = runBlocking {
+    internal fun randomManual() = runBlocking {
         val problems = mutableListOf<String>()
         val random = Random(SEED + 1)
         repeat(SAMPLES) {
@@ -125,8 +123,7 @@ class SmartSearchDifferentialTest : PlatformTest() {
         report("$SAMPLES random manual searches", problems)
     }
 
-    @Test
-    fun `how a query is typed never changes the answer, and the ladder only widens`() = runBlocking {
+    internal fun typings() = runBlocking {
         val problems = mutableListOf<String>()
         val random = Random(SEED + 2)
         repeat(SAMPLES) {
@@ -152,7 +149,7 @@ class SmartSearchDifferentialTest : PlatformTest() {
         report("$SAMPLES words typed four ways", problems)
     }
 
-    private suspend fun compareSmart(
+    internal suspend fun compareSmart(
         text: String,
         cache: MutableMap<String, SmartResult>? = null,
         scope: SearchScope = SearchScope.Quran,
@@ -171,11 +168,10 @@ class SmartSearchDifferentialTest : PlatformTest() {
         return out
     }
 
-    private suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran, typing: Boolean = false) =
+    internal suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran, typing: Boolean = false) =
         (engine.smart(text, scope, typing) as AppResult.Success).value
 
-    @Test
-    fun `every word misspelled by one letter`() = runBlocking {
+    internal fun misspelled() = runBlocking {
         val problems = mutableListOf<String>()
         val random = Random(SEED + 3)
         val letters = vocabulary.flatMap { OracleText.normalise(it).toList() }.distinct().filter { it != ' ' }
@@ -201,8 +197,7 @@ class SmartSearchDifferentialTest : PlatformTest() {
         report("${words.size} words misspelled by one letter", problems)
     }
 
-    @Test
-    fun `words while they are being typed`() = runBlocking {
+    internal fun whileTyping() = runBlocking {
         val problems = mutableListOf<String>()
         val random = Random(SEED + 4)
         val words = vocabulary.map(OracleText::normalise).filter { it.length >= 3 }.distinct()
@@ -226,10 +221,10 @@ class SmartSearchDifferentialTest : PlatformTest() {
         report("${words.size} words and $SAMPLES pairs cut while typing", problems)
     }
 
-    private fun List<app.qurancommunity.core.quran.AyahMatch>.toFound(): Found =
+    internal fun List<app.qurancommunity.core.quran.AyahMatch>.toFound(): Found =
         map { it.key to it.matches.map { r -> r.first..r.last }.toSet() }
 
-    private fun randomScope(random: Random): SearchScope = when (random.nextInt(6)) {
+    internal fun randomScope(random: Random): SearchScope = when (random.nextInt(6)) {
         0 -> SearchScope.Surah(1 + random.nextInt(AyahKey.SURAH_COUNT))
         1 -> SearchScope.Juz(1 + random.nextInt(JUZ))
         2 -> SearchScope.Hizb(1 + random.nextInt(HIZB))
@@ -241,23 +236,63 @@ class SmartSearchDifferentialTest : PlatformTest() {
         else -> SearchScope.Quran
     }
 
-    private fun report(what: String, problems: List<String>) {
+    internal fun report(what: String, problems: List<String>) {
         println("smart search differential: $what: ${problems.size} problems")
         assertTrue(
             problems.isEmpty(),
             "$what: ${problems.size} problems, first ones:\n" + problems.take(SHOWN).joinToString("\n"),
         )
     }
+}
 
-    private companion object {
-        const val SEED = 20261203
-        const val SAMPLES = 3000
-        const val SHOWN = 30
-        const val MAX_WORDS = 10
-        const val MAX_RANDOM_WORDS = 3
-        const val JUZ = 30
-        const val HIZB = 60
-        const val MIN_CORRECTED = 4
-        val LADDER = listOf(SearchStep.AsWritten, SearchStep.AllWords, SearchStep.AllForms, SearchStep.Root)
-    }
+private const val SEED = 20261203
+private const val SAMPLES = 3000
+private const val SHOWN = 30
+private const val MAX_WORDS = 10
+private const val MAX_RANDOM_WORDS = 3
+private const val JUZ = 30
+private const val HIZB = 60
+private const val MIN_CORRECTED = 4
+private val LADDER = listOf(SearchStep.AsWritten, SearchStep.AllWords, SearchStep.AllForms, SearchStep.Root)
+private const val PARTS = 2
+
+// The suites as separate classes, so Gradle can run them side by side, one per core (-PsearchProof=true).
+
+/** Every word and every drawing of it; random smart and manual searches; the same word typed four ways. */
+class SmartWordsProof : SmartSearchSuite() {
+    @Test
+    fun `every word of the Quran, and every drawing of it finds it`() = everyWordAndDrawing()
+
+    @Test
+    fun `random queries across ayahs, quoted, scoped and too long`() = randomSmart()
+
+    @Test
+    fun `random manual searches`() = randomManual()
+
+    @Test
+    fun `how a query is typed never changes the answer, and the ladder only widens`() = typings()
+}
+
+/** Every adjacent pair of words and every ayah, first half. */
+class SmartPairsProofA : SmartSearchSuite() {
+    @Test
+    fun `every pair of adjacent words, and every ayah, first half`() = pairsAndAyahs(part = 0)
+}
+
+/** Every adjacent pair of words and every ayah, second half. */
+class SmartPairsProofB : SmartSearchSuite() {
+    @Test
+    fun `every pair of adjacent words, and every ayah, second half`() = pairsAndAyahs(part = 1)
+}
+
+/** Every word of four or more letters, misspelled by one letter. */
+class SmartMisspellingProof : SmartSearchSuite() {
+    @Test
+    fun `every word misspelled by one letter`() = misspelled()
+}
+
+/** Every word, and word pairs, cut while typing. */
+class SmartTypingProof : SmartSearchSuite() {
+    @Test
+    fun `words while they are being typed`() = whileTyping()
 }

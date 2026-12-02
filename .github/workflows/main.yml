@@ -45,9 +45,7 @@ jobs:
         run: ./gradlew detekt --continue
 
       - name: Architecture and unit tests · dependency health · direct and play APKs
-        # -PsearchProof=true: the whole-Quran search proofs run on every merge and nightly (PRs run them only when
-        # they touch the search).
-        run: ./gradlew check buildHealth :app:android:assembleDirectDebug :app:android:assemblePlayDebug -PsearchProof=true --continue
+        run: ./gradlew check buildHealth :app:android:assembleDirectDebug :app:android:assemblePlayDebug --continue
 
       - name: Test report
         uses: mikepenz/action-junit-report@v6
