@@ -84,3 +84,8 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 9. **The 6 dp measure.** The design gives 6 dp for the week bars and their gap, but no token holds it. The code uses 6 dp there, and also for the progress ring's stroke and the pager dots. With large text the ring grows so «٣/١٠» stays inside it.
 10. **A section tile that isn't ready** has a dashed `lineStrong` border (dashes and gaps of `space.4`), quiet colours and no tap. It also shows «قريبًا» as its line, as §6 says; A1 shows the name only, but the word tells everyone, not only those who notice the dashes.
 11. **ContinueCard** is in §6, but C1 says the القرآن tab has «no continue card», so it is not built. The تلاوة card's «أكمل من الصفحة n» carries reading on.
+12. **Composer corners.** §6 says pill. The code uses `xl` (24), half the 48 dp field height: identical to a pill on one line, and a rounded box instead of an oval when the text grows or the text size is large. The placeholder keeps to one line and ends with «…».
+13. **GradeBadge.** The dots after the level use `accentSoft`. The name comes first, then the dots, as in B2, B5 and B6.
+14. **Sub-question numbers.** The `accentTint` circles are at least 24 and grow with the text, so the number stays inside at 200 %.
+15. **The live dot on the `accent` card.** It uses the other theme's `live`: dark `live` on the light theme's navy card (as §6 says), and light `live` on the dark theme's pale card.
+16. **SignInPrompt's icon circle** is 56 (`space.40 + space.16`); §6 gives no size (OnboardingStep's is 64).

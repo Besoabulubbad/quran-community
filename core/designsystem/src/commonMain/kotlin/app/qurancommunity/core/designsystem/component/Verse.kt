@@ -73,6 +73,7 @@ fun VerseCard(
     play: VersePlay? = null,
     draggable: Boolean = false,
     overline: String? = null,
+    link: VerseLink? = null,
     footer: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -112,7 +113,7 @@ fun VerseCard(
             .padding(Layout.cardPadding),
         verticalArrangement = Arrangement.spacedBy(Space.s4),
     ) {
-        VerseHeader(ref, overline, play, draggable)
+        VerseHeader(ref, overline, play, draggable, link)
         QuranText(verse, style.copy(color = colors.text))
         if (footer != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { footer() }
     }
@@ -131,7 +132,7 @@ internal fun QuranText(text: AnnotatedString, style: TextStyle, modifier: Modifi
 
 /** The line above a verse: the overline (تذكرة) and the ref, or the ref alone; then play and the drag handle. */
 @Composable
-private fun VerseHeader(ref: String, overline: String?, play: VersePlay?, draggable: Boolean) {
+private fun VerseHeader(ref: String, overline: String?, play: VersePlay?, draggable: Boolean, link: VerseLink?) {
     val colors = AppTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         val metaStyle = AppTheme.text.meta.copy(color = colors.textMuted)
@@ -139,8 +140,16 @@ private fun VerseHeader(ref: String, overline: String?, play: VersePlay?, dragga
         BasicText(ref, style = metaStyle, modifier = if (overline == null) Modifier.weight(1f) else Modifier)
         if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accent, size = Size.iconS)
         if (draggable) Icon(AppIcon.Reorder, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
+        if (link != null) {
+            TouchTarget(Modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, link.onClick)) {
+                BasicText(link.label, style = AppTheme.text.label.copy(color = colors.accent))
+            }
+        }
     }
 }
+
+/** A link in a verse card's header: «اعرض ٣ آيات» on a range that shows its first verse (design v8 §6 Thread). */
+data class VerseLink(val label: String, val onClick: () -> Unit)
 
 /**
  * A verse reference as a chip (design v8 §6): an `accentTint` pill with a small quote icon and the ref («البقرة
