@@ -1,3 +1,8 @@
 # Quran source data: byte-exact, never normalised by git
 core/quran/sources/*.txt -text
 core/quran/sources/*.db binary
+
+# GeoNames city sources: byte-exact, never normalised by git
+core/astronomy/sources/geonames/*.txt -text
+core/astronomy/sources/geonames/*.tsv -text
+core/astronomy/sources/geonames/*.zip binary
