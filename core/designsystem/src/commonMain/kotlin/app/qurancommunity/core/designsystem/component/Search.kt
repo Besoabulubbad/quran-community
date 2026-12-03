@@ -108,7 +108,7 @@ fun ResultsHeader(count: String, modifier: Modifier = Modifier, note: String? = 
 fun IndexRow(
     number: String,
     title: String,
-    details: String,
+    details: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     play: VersePlay? = null,
@@ -135,9 +135,14 @@ fun IndexRow(
         }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             BasicText(title, style = AppTheme.text.subhead.copy(color = colors.text))
-            BasicText(details, style = AppTheme.text.meta.copy(color = colors.textMuted))
+            if (details != null) BasicText(details, style = AppTheme.text.meta.copy(color = colors.textMuted))
         }
-        if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accent)
+        if (play != null) {
+            IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accent)
+        } else {
+            // A list that opens a page (الضياء's stations, A5) ends with the chevron.
+            Icon(AppIcon.Forward, null, colors.iconQuiet, Size.iconM)
+        }
     }
 }
 
