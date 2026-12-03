@@ -126,3 +126,9 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - The basmala and the surah bands stay in the bundled fonts: a page font holds only its own words' glyphs.
 35. **The surah band in the reader, like the printed Mushaf's frame.** One line tall. It has a tinted band in a double `accent` frame, with a pointed cartouche on the page's paper in the middle. In the cartouche, «سورة» and the name are written in calligraphy: Quran Foundation's surah-name font, downloaded with the page fonts. Until that font arrives, «سورة المائدة» shows in the Quran font. A ringed medallion sits at each end, «ترتيبها ٥» at the start and «آياتها ١٢٠» at the end, with a small diamond between each medallion and the cartouche. Screen readers hear «سورة المائدة ، مدنية ، ١٢٠ آية ، ترتيبها في المصحف ٥». It is our own drawing in the tokens, not a copy of anyone's artwork. For the designer to refine.
 36. **Exact page fonts on Android are drawn without hinting.** Android's FreeType ran the QPC fonts' hinting programs and mangled some glyphs (page 2's «هُدٗى» and «أُنزِلَ مِنۢ»). Android's TTFs now drop `fpgm`, `prep` and `cvt `. The outlines are then the printed ones, as on iOS.
+37. **The reader's page, sizes pass (owner, 2026-12-03).**
+    - Every surah's basmala is drawn with 1:1's glyphs in page 1's exact font, which is the printed basmala's calligraphy with the long «بِسۡـــمِ». It spans half the line. Until page 1's font is on the device, it shows in Digital Khatt.
+    - Each line sits in an equal share of the page's height, as printed.
+    - The page's side margin is `Space.s8`, so the text is larger.
+    - The surah name stays inside its cartouche.
+    - Words are never clipped, so marks and the basmala's sweep draw in full.

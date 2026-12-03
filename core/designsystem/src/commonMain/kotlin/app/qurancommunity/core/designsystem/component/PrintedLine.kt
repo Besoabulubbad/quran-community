@@ -3,6 +3,7 @@ package app.qurancommunity.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,11 +34,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.qurancommunity.core.designsystem.AppTheme
@@ -92,12 +95,15 @@ fun PrintedPage(
     spoken: String? = null,
     pageFont: FontFamily? = null,
     surahNames: FontFamily? = null,
+    basmalaFont: FontFamily? = null,
     onWordTap: ((line: Int, word: Int) -> Unit)? = null,
 ) {
     val quran = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
     // The page's own font draws its words (glyph codes); the basmala and the bands stay in the bundled fonts, since a
     // page font holds only that page's word glyphs (ADR 0013).
     val base = if (pageFont != null) quran.copy(fontFamily = pageFont) else quran
+    // The basmala in page 1's font is the printed basmala's calligraphy; without it, Digital Khatt.
+    val basmalaBase = if (basmalaFont != null) quran.copy(fontFamily = basmalaFont) else quran
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -105,42 +111,78 @@ fun PrintedPage(
         BoxWithConstraints(modifier.fillMaxSize().then(described)) {
             val widthPx = constraints.maxWidth
             val heightPx = constraints.maxHeight
-            val fitted = remember(lines, widthPx, heightPx, base, density) {
-                val gap = with(density) { Space.s4.toPx() }
-                val widest = lines.maxOf { line ->
-                    when (line) {
-                        is PrintedLine.Words -> line.words.sumOf { measurer.measure(it, base).size.width } +
-                            gap * (line.words.size - 1)
-                        is PrintedLine.Basmala -> line.words.sumOf { measurer.measure(it, quran).size.width } +
-                            gap * (line.words.size - 1)
-                        is PrintedLine.Band -> 0
-                    }.toFloat()
-                }.coerceAtLeast(1f)
-                val lineHeight = measurer.measure("ب", base).size.height.toFloat()
-                val scale = minOf(widthPx / widest, heightPx / (lineHeight * lines.size.coerceAtLeast(1)))
-                base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale) to lineHeight * scale
+            val fitted = remember(lines, widthPx, heightPx, base, basmalaBase, density) {
+                fit(lines, measurer, base, basmalaBase, widthPx, heightPx, with(density) { Space.s4.toPx() })
             }
-            val style = fitted.first
-            val slot = with(density) { fitted.second.toDp() }
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+            val slot = with(density) { fitted.lineHeight.toDp() }
+            // Every line sits in an equal share of the page's height, as the printed page's lines do.
+            Column(Modifier.fillMaxSize()) {
                 lines.forEachIndexed { index, line ->
-                    when (line) {
-                        is PrintedLine.Words -> {
-                            val tap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } }
-                            WordsLine(line, style, tap)
-                        }
-                        is PrintedLine.Basmala -> WordsLine(
-                            PrintedLine.Words(line.words, centered = true),
-                            style.copy(fontFamily = quran.fontFamily),
-                            null,
-                        )
-                        is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames)
+                    val tap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } }
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        PageLine(line, fitted, slot, surahNames, tap)
                     }
                 }
             }
         }
     }
 }
+
+/** One line of the page in its fitted type. */
+@Composable
+private fun PageLine(
+    line: PrintedLine,
+    fitted: Fitted,
+    slot: Dp,
+    surahNames: FontFamily?,
+    onTap: ((word: Int) -> Unit)?,
+) {
+    when (line) {
+        is PrintedLine.Words -> WordsLine(line, fitted.words, onTap)
+        is PrintedLine.Basmala -> WordsLine(
+            PrintedLine.Words(line.words, centered = true),
+            fitted.basmala.copy(color = fitted.words.color),
+            null,
+        )
+        is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames)
+    }
+}
+
+/**
+ * The largest type at which every line of words fits the width ([gap] between words) and all the lines fit the
+ * height; the basmala is sized apart, to its printed share of the width, whatever its font's own size.
+ */
+private fun fit(
+    lines: List<PrintedLine>,
+    measurer: TextMeasurer,
+    base: TextStyle,
+    basmalaBase: TextStyle,
+    widthPx: Int,
+    heightPx: Int,
+    gap: Float,
+): Fitted {
+    fun width(words: List<String>, style: TextStyle) =
+        words.sumOf { measurer.measure(it, style).size.width } + gap * (words.size - 1)
+    val widest = lines.filterIsInstance<PrintedLine.Words>().maxOfOrNull { width(it.words, base) } ?: 1f
+    val lineHeight = measurer.measure("ب", base).size.height.toFloat()
+    val scale = minOf(widthPx / widest.coerceAtLeast(1f), heightPx / (lineHeight * lines.size.coerceAtLeast(1)))
+    val basmala = lines.filterIsInstance<PrintedLine.Basmala>().firstOrNull()?.let { width(it.words, basmalaBase) }
+    val basmalaScale = basmala?.let { widthPx * BASMALA_WIDTH_SHARE / it } ?: scale
+    return Fitted(
+        words = base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale),
+        basmala = basmalaBase.copy(
+            fontSize = basmalaBase.fontSize * basmalaScale,
+            lineHeight = basmalaBase.lineHeight * basmalaScale,
+        ),
+        lineHeight = lineHeight * scale,
+    )
+}
+
+/** The page's type after fitting: the words', the basmala's, and one line's height in pixels. */
+private class Fitted(val words: TextStyle, val basmala: TextStyle, val lineHeight: Float)
+
+/** The printed basmala spans about half the line. */
+private const val BASMALA_WIDTH_SHARE = 0.5f
 
 /** A line of words; tapping a word (when [onTap] is given) tells which, so the reader can select its ayah. */
 @Composable
@@ -166,7 +208,14 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, onTap: ((word: 
             } else {
                 Modifier
             }
-            BasicText(word, style = style.copy(color = color), maxLines = 1, modifier = selected.then(tap))
+            // Never clipped: marks, and the printed basmala's sweep, reach past the word's box and the line's slot.
+            BasicText(
+                word,
+                style = style.copy(color = color),
+                maxLines = 1,
+                overflow = TextOverflow.Visible,
+                modifier = selected.then(tap),
+            )
         }
     }
 }
@@ -317,7 +366,7 @@ private fun DrawScope.drawBandFrame(accent: Color, tint: Color, paper: Color) {
 }
 
 /** Shares of the band's height and width, so the band scales with the page's type. */
-private const val NAME_SHARE = 0.8f
+private const val NAME_SHARE = 0.6f
 private const val TEXT_NAME_SHARE = 0.42f
 private const val MEDALLION_TEXT_SHARE = 0.2f
 private const val CARTOUCHE_SHARE = 0.56f

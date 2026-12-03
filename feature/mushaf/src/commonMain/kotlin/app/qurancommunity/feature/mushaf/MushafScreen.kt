@@ -183,12 +183,15 @@ private fun Pages(
         val font = state.fonts[number] ?: PageFont.Fallback
         val family = rememberMushafFontFamily(font)
         val names = rememberSurahNameFontFamily(state.surahNames)
-        Box(Modifier.fillMaxSize().padding(horizontal = Layout.screenPadding, vertical = Space.s8)) {
+        val basmalaFont = state.fonts[MushafViewModel.BASMALA_PAGE] ?: PageFont.Fallback
+        val basmalaFamily = (basmalaFont as? PageFont.Exact)?.let { rememberMushafFontFamily(it) }
+        Box(Modifier.fillMaxSize().padding(horizontal = Space.s8, vertical = Space.s8)) {
             when (val page = state.pages[number]) {
                 is ScreenState.Content -> PrintedPage(
-                    lines = lines(page.data, state.highlight, state.selected, font, format),
+                    lines = lines(page.data, state.highlight, state.selected, font, basmalaFont, format),
                     pageFont = family,
                     surahNames = names,
+                    basmalaFont = basmalaFamily,
                     onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
                 )
                 is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
@@ -205,6 +208,7 @@ private fun lines(
     highlight: AyahKey?,
     selected: AyahKey?,
     font: PageFont,
+    basmalaFont: PageFont,
     format: AppFormatter,
 ): List<PrintedLine> =
     page.page.lines.map { line ->
@@ -235,7 +239,7 @@ private fun lines(
                     ),
                 )
             }
-            is MushafLine.Basmala -> PrintedLine.Basmala(page.basmala)
+            is MushafLine.Basmala -> PrintedLine.Basmala(page.basmala.map { it.drawnWith(basmalaFont) })
             is MushafLine.Words -> PrintedLine.Words(
                 words = line.words.map { it.drawnWith(font) },
                 centered = line.centered,

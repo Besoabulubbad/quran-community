@@ -91,7 +91,7 @@ class ReaderTest {
         assertEquals("الملك", page.surah.name)
         assertEquals(Triple(29, 57, 1), Triple(page.juz, page.hizb, page.quarter))
         assertEquals(setOf(67), page.bands.keys)
-        assertEquals(listOf("كلمة", "كلمة"), page.basmala, "the basmala's words, without the end mark")
+        assertEquals(listOf("كلمة", "كلمة"), page.basmala.map { it.text }, "the basmala's words, without the end mark")
         reader.read(page)
         assertEquals(MushafPosition(562, AyahKey(67, 1)), reading.mushaf.value)
         assertEquals(listOf(562), reading.opened)

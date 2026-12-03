@@ -42,7 +42,7 @@ private val page = ReaderPage(
     hizb = 1,
     quarter = 1,
     bands = mapOf(1 to surah),
-    basmala = words.dropLast(1),
+    basmala = line(0, AyahKey(1, 1)).words.dropLast(1),
 )
 
 private val reading = MushafUiState(
