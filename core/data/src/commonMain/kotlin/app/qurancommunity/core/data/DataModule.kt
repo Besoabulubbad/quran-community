@@ -8,4 +8,7 @@ val dataModule: Module = module {
     single<CollectionsRepository> { LocalCollectionsRepository(get(), get(), get()) }
     single<ReadingRepository> { LocalReadingRepository(get(), get(), get()) }
     single<SearchHistoryRepository> { LocalSearchHistoryRepository(get(), get(), get()) }
+    single<PreferencesRepository> { LocalPreferencesRepository(get(), get()) }
+    single<ReadingTimeRepository> { LocalReadingTimeRepository(get(), get()) }
+    single<SkyRepository> { EngineSkyRepository(get()) }
 }

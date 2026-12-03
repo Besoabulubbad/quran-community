@@ -10,6 +10,7 @@ kotlin {
             api(project(":core:quran")) // the Quran engine's readers (QuranReader, QuranStudy)
             api(project(":core:model"))
             api(project(":core:common"))
+            api(libs.kotlinx.datetime) // LocalDate in the public API (reading time, the week)
             api(libs.kotlinx.coroutines.core)
             api(libs.koin.core)
         }
