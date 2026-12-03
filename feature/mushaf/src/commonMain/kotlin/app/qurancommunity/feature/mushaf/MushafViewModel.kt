@@ -39,6 +39,7 @@ class MushafViewModel(
         open()
         viewModelScope.launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
         viewModelScope.launch { askAboutMobileData() }
+        viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
     }
 
     override fun handle(intent: MushafIntent) = when (intent) {

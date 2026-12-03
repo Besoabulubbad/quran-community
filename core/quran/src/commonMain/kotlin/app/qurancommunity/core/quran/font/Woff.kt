@@ -58,6 +58,19 @@ object Woff {
         return Sfnt(sfnt, tables)
     }
 
+    /**
+     * [font] as a plain font without its TrueType hinting programs ('fpgm', 'prep', 'cvt '). Android's FreeType runs
+     * the QPC fonts' hinting and mangles some glyphs (page 2's «هُدٗى», «أُنزِلَ مِنۢ»); on phone screens hinting adds
+     * nothing, and the outlines drawn unhinted are the printed ones (as CoreText draws them on iOS).
+     */
+    fun unhinted(font: Sfnt): ByteArray {
+        val kept = font.tables.filterKeys { it !in HINTING }
+        val checksums = kept.map { (tag, table) -> checksum(table, zeroAdjustment = tag == "head") }
+        return build(font.bytes.u32(0), kept, checksums)
+    }
+
+    private val HINTING = setOf("fpgm", "prep", "cvt ")
+
     /** OpenType table checksum: the sum of big-endian 32-bit words, the last one zero-padded. */
     fun checksum(table: ByteArray, zeroAdjustment: Boolean = false): Long {
         var sum = 0L

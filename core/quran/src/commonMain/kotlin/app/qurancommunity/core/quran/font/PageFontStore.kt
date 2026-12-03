@@ -4,8 +4,11 @@ import app.qurancommunity.core.common.AppError
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.model.MushafPage
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Where one edition's page fonts live on the device: app storage that is never backed up (ADR 0016). */
 internal interface FontFiles {
@@ -30,6 +33,31 @@ class PageFontStore internal constructor(
 
     /** Pages as they are saved, so a page on screen can switch to its exact font at once. */
     val saved: SharedFlow<Int> = savedPages.asSharedFlow()
+
+    private val surahNamesState = MutableStateFlow(files.exists(SURAH_NAMES))
+
+    /** Whether the surah-name font is on the device; turns true the moment it is saved. */
+    val surahNamesSaved: StateFlow<Boolean> = surahNamesState.asStateFlow()
+
+    /** Checks the surah-name font (an intact WOFF that maps «سورة» and all 114 names) and keeps it. */
+    fun saveSurahNames(woff: ByteArray): AppResult<Unit> = try {
+        verify(woff, SURAH_NAME_CODES)
+        files.write(SURAH_NAMES, woff)
+        surahNamesState.value = true
+        AppResult.Success(Unit)
+    } catch (e: InvalidFontException) {
+        AppResult.Failure(AppError.Validation("surah names: ${e.message}"))
+    }
+
+    fun hasSurahNames(): Boolean = files.exists(SURAH_NAMES)
+
+    /** The surah-name font's WOFF bytes, or null when not downloaded. */
+    fun readSurahNames(): ByteArray? = files.read(SURAH_NAMES)
+
+    fun deleteSurahNames() {
+        files.delete(SURAH_NAMES)
+        surahNamesState.value = false
+    }
 
     /** Checks [woff] for [page] and keeps it, or says why it was refused. */
     suspend fun save(page: Int, woff: ByteArray): AppResult<Unit> {
@@ -56,6 +84,14 @@ class PageFontStore internal constructor(
 
     internal companion object {
         const val SAVED_BUFFER = 64
+        const val SURAH_NAMES = "sura_names.woff"
+
+        /** «سورة» (U+E000) and each surah's name, keyed by its number read as hex digits (U+E001..U+E114). */
+        val SURAH_NAME_CODES: Set<Int> =
+            (0..SURAH_COUNT).mapTo(HashSet()) { SURAH_WORD_CODE + it.toString().toInt(HEX) }
+        private const val SURAH_COUNT = 114
+        private const val SURAH_WORD_CODE = 0xE000
+        private const val HEX = 16
 
         fun name(page: Int) = "p$page.woff"
 

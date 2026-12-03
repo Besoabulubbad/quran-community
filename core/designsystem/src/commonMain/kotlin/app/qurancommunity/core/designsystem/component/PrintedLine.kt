@@ -1,26 +1,35 @@
 package app.qurancommunity.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -29,11 +38,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.tokens.Border
 import app.qurancommunity.core.designsystem.tokens.Radius
 import app.qurancommunity.core.designsystem.tokens.Space
+import app.qurancommunity.core.model.SurahNameFont
 
 /** A line of a printed Mushaf page, as the layout gives it. */
 sealed interface PrintedLine {
@@ -51,9 +62,22 @@ sealed interface PrintedLine {
     /** The basmala on its own line, centred and not numbered. */
     data class Basmala(val words: List<String>) : PrintedLine
 
-    /** A surah's start: its name and «مكية ، ٣٠ آية ، ترتيبها في المصحف ٦٧» in one framed line. */
-    data class Band(val name: String, val details: String) : PrintedLine
+    /**
+     * A surah's start, one line tall: [surah]'s name in calligraphy (or [name], «سورة المائدة», as text until that font
+     * is on the device) between two medallions, [start] («ترتيبها ٥») and [end] («آياتها ١٢٠»). [details] is read
+     * out with the name («مدنية ، ١٢٠ آية ، ترتيبها في المصحف ٥»).
+     */
+    data class Band(
+        val surah: Int,
+        val name: String,
+        val details: String,
+        val start: BandMark,
+        val end: BandMark,
+    ) : PrintedLine
 }
+
+/** A medallion of the surah band: a short [label] over its [value]. */
+data class BandMark(val label: String, val value: String)
 
 /**
  * A printed Mushaf page (design v8 C2), right to left whatever the interface language (ADR 0014): the lines fill the
@@ -67,6 +91,7 @@ fun PrintedPage(
     modifier: Modifier = Modifier,
     spoken: String? = null,
     pageFont: FontFamily? = null,
+    surahNames: FontFamily? = null,
     onWordTap: ((line: Int, word: Int) -> Unit)? = null,
 ) {
     val quran = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
@@ -80,7 +105,7 @@ fun PrintedPage(
         BoxWithConstraints(modifier.fillMaxSize().then(described)) {
             val widthPx = constraints.maxWidth
             val heightPx = constraints.maxHeight
-            val style = remember(lines, widthPx, heightPx, base, density) {
+            val fitted = remember(lines, widthPx, heightPx, base, density) {
                 val gap = with(density) { Space.s4.toPx() }
                 val widest = lines.maxOf { line ->
                     when (line) {
@@ -93,8 +118,10 @@ fun PrintedPage(
                 }.coerceAtLeast(1f)
                 val lineHeight = measurer.measure("ب", base).size.height.toFloat()
                 val scale = minOf(widthPx / widest, heightPx / (lineHeight * lines.size.coerceAtLeast(1)))
-                base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale)
+                base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale) to lineHeight * scale
             }
+            val style = fitted.first
+            val slot = with(density) { fitted.second.toDp() }
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
                 lines.forEachIndexed { index, line ->
                     when (line) {
@@ -107,7 +134,7 @@ fun PrintedPage(
                             style.copy(fontFamily = quran.fontFamily),
                             null,
                         )
-                        is PrintedLine.Band -> BandLine(line)
+                        is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames)
                     }
                 }
             }
@@ -145,27 +172,152 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, onTap: ((word: 
 }
 
 /**
- * The surah band within the page (design v8 §6 SurahBand), one framed line where the layout gives it one; with large
- * text the details wrap under the name rather than being cut.
+ * The surah band within the page (design v8 §6 SurahBand), drawn as the printed Mushaf frames a surah's start: a double
+ * frame in `accent`, the name in calligraphy in a cartouche, and a medallion at each end, all in one line's [height].
+ * [names] is the surah-name font; without it the name is drawn as text in the Quran font.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BandLine(band: PrintedLine.Band) {
+private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFamily?, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    FlowRow(
-        modifier = Modifier
+    val density = LocalDensity.current
+    val spoken = "${band.name} ، ${band.details}"
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .border(Border.hairline, colors.lineStrong, RoundedCornerShape(Radius.m))
-            .padding(horizontal = Space.s12, vertical = Space.s4),
-        horizontalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterHorizontally),
-        itemVerticalAlignment = Alignment.CenterVertically,
+            .height(height)
+            .clearAndSetSemantics {
+                heading()
+                contentDescription = spoken
+            }
+            .drawBehind { drawBandFrame(colors.accent, colors.accentTint, colors.mushafBg) },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(
-            band.name,
-            style = AppTheme.text.subhead.copy(color = colors.text, textAlign = TextAlign.Center),
-            modifier = Modifier.semantics { heading() },
-            maxLines = 1,
-        )
-        BasicText(band.details, style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center))
+        Medallion(band.start, height)
+        // The name shrinks to fit between the medallions (large text, narrow screens) and never wraps or cuts.
+        val fit = Modifier.weight(1f).padding(horizontal = Space.s8)
+        if (names != null) {
+            // The font's codes are left to right: the name, then «سورة», so «سورة» reads first on the
+            // right. An en space separates them: the font's own space is too narrow.
+            BasicText(
+                "${SurahNameFont.glyph(band.surah)}\u2002${SurahNameFont.SURAH_WORD}",
+                style = TextStyle(
+                    fontFamily = names,
+                    color = colors.text,
+                    textAlign = TextAlign.Center,
+                    textDirection = TextDirection.Ltr,
+                ),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(maxFontSize = with(density) { (height * NAME_SHARE).toSp() }),
+                modifier = fit,
+            )
+        } else {
+            BasicText(
+                band.name,
+                style = AppTheme.text.quranCard.copy(
+                    lineHeight = with(density) { height.toSp() },
+                    color = colors.text,
+                    textAlign = TextAlign.Center,
+                ),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(maxFontSize = with(density) { (height * TEXT_NAME_SHARE).toSp() }),
+                modifier = fit,
+            )
+        }
+        Medallion(band.end, height)
     }
 }
+
+/** A medallion's label over its value, fitted inside the drawn circle. */
+@Composable
+private fun Medallion(mark: BandMark, height: Dp) {
+    val density = LocalDensity.current
+    val size = with(density) { (height * MEDALLION_TEXT_SHARE).toSp() }
+    val style = AppTheme.text.caption.copy(
+        color = AppTheme.colors.accent,
+        fontSize = size,
+        lineHeight = size,
+        textAlign = TextAlign.Center,
+    )
+    Column(
+        modifier = Modifier.size(height),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BasicText(mark.label, style = style, maxLines = 1)
+        BasicText(mark.value, style = style, maxLines = 1)
+    }
+}
+
+/**
+ * The band's frame: a tinted band in a double frame, a pointed cartouche in the middle for the name, a ringed medallion
+ * at each end, and a small diamond between each medallion and the cartouche.
+ */
+private fun DrawScope.drawBandFrame(accent: Color, tint: Color, paper: Color) {
+    val outer = Border.focus.toPx()
+    val thin = Border.hairline.toPx()
+    val inset = Space.s4.toPx()
+    val h = size.height
+    val w = size.width
+    val corner = CornerRadius(Radius.s.toPx())
+    // The band runs from one medallion's centre to the other's, so its ends sit under the medallions.
+    val end = h / 2
+    drawRoundRect(tint, topLeft = Offset(end, inset), size = Size(w - 2 * end, h - 2 * inset), cornerRadius = corner)
+    drawRoundRect(
+        accent,
+        topLeft = Offset(end, inset + outer / 2),
+        size = Size(w - 2 * end, h - 2 * inset - outer),
+        cornerRadius = corner,
+        style = Stroke(outer),
+    )
+    val inner = 2 * inset
+    drawRoundRect(
+        accent,
+        topLeft = Offset(end, inner),
+        size = Size(w - 2 * end, h - 2 * inner),
+        cornerRadius = corner,
+        style = Stroke(thin),
+    )
+    // The cartouche: a long hexagon with pointed ends, on the page's paper.
+    val cw = w * CARTOUCHE_SHARE
+    val top = 2 * inset + thin
+    val bottom = h - 2 * inset - thin
+    val point = (bottom - top) / 2
+    val left = (w - cw) / 2
+    val cartouche = Path().apply {
+        moveTo(left, h / 2)
+        lineTo(left + point, top)
+        lineTo(left + cw - point, top)
+        lineTo(left + cw, h / 2)
+        lineTo(left + cw - point, bottom)
+        lineTo(left + point, bottom)
+        close()
+    }
+    drawPath(cartouche, paper)
+    drawPath(cartouche, accent, style = Stroke(thin))
+    // The medallions, centred on each end of the band.
+    val radius = h / 2 - thin
+    listOf(h / 2, w - h / 2).forEach { x ->
+        val centre = Offset(x, h / 2)
+        drawCircle(paper, radius, centre)
+        drawCircle(accent, radius - outer / 2, centre, style = Stroke(outer))
+        drawCircle(accent, radius - inset, centre, style = Stroke(thin))
+    }
+    // A diamond halfway between each medallion and the cartouche.
+    val d = inset
+    listOf((h + left) / 2, (w - h + left + cw) / 2).forEach { x ->
+        val diamond = Path().apply {
+            moveTo(x, h / 2 - d)
+            lineTo(x + d, h / 2)
+            lineTo(x, h / 2 + d)
+            lineTo(x - d, h / 2)
+            close()
+        }
+        drawPath(diamond, accent)
+    }
+}
+
+/** Shares of the band's height and width, so the band scales with the page's type. */
+private const val NAME_SHARE = 0.8f
+private const val TEXT_NAME_SHARE = 0.42f
+private const val MEDALLION_TEXT_SHARE = 0.2f
+private const val CARTOUCHE_SHARE = 0.56f

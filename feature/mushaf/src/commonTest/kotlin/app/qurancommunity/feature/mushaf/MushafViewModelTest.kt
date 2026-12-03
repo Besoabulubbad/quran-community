@@ -24,6 +24,7 @@ import app.qurancommunity.core.model.RevelationPlace
 import app.qurancommunity.core.model.RootUsage
 import app.qurancommunity.core.model.SharedPhrase
 import app.qurancommunity.core.model.Surah
+import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.model.SurahOverview
 import app.qurancommunity.core.model.VerseCollection
 import app.qurancommunity.core.model.WordMorphology
@@ -108,6 +109,7 @@ class MushafViewModelTest {
         override fun font(page: Int): Flow<PageFont> =
             saved.map { if (page in it) PageFont.Exact(page, bytes = byteArrayOf()) else PageFont.Fallback }
         override val progress: Flow<FontsProgress> = flowOf(FontsProgress(present = 0, running = true))
+        override fun surahNames(): Flow<SurahNameFont?> = flowOf(null)
         override suspend fun mobileData(): MobileData = answer
         override suspend fun begin() = Unit
         override suspend fun answer(allow: Boolean) {

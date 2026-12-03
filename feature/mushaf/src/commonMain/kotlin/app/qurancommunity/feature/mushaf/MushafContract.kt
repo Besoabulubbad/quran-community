@@ -5,6 +5,7 @@ import app.qurancommunity.core.domain.FontsProgress
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.navigation.AppNavKey
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.UiEffect
@@ -28,6 +29,7 @@ data class MushafUiState(
     val fonts: Map<Int, PageFont> = emptyMap(),
     val fontsProgress: FontsProgress? = null,
     val askMobileData: Boolean = false,
+    val surahNames: SurahNameFont? = null,
 ) : UiState
 
 /** The short confirmation after an action (design v8 §6 Toast). */

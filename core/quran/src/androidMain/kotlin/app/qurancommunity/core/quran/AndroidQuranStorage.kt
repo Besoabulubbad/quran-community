@@ -4,6 +4,7 @@ import android.content.Context
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.quran.db.QuranDatabase
 import app.qurancommunity.core.quran.font.AndroidFontFetcher
 import app.qurancommunity.core.quran.font.AndroidFontFiles
@@ -15,6 +16,8 @@ import app.qurancommunity.core.quran.font.FontWorkerFactory
 import app.qurancommunity.core.quran.font.PageFontProvider
 import app.qurancommunity.core.quran.font.PageFontStore
 import app.qurancommunity.core.quran.font.StorePageFontProvider
+import app.qurancommunity.core.quran.font.StoreSurahNameFontProvider
+import app.qurancommunity.core.quran.font.SurahNameFontProvider
 import app.qurancommunity.core.quran.font.WorkManagerFontScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,4 +64,10 @@ internal actual val quranStorageModule: Module = module {
         }
     }
     single { AndroidPageFontCache(get<Context>(), get<PageFontStore>()) }
+    single<SurahNameFontProvider> {
+        val cache = get<AndroidPageFontCache>()
+        StoreSurahNameFontProvider(get()) {
+            withContext(Dispatchers.IO) { cache.surahNamesTtf() }?.let { SurahNameFont(file = it.path) }
+        }
+    }
 }

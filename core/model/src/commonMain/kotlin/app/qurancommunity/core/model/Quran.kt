@@ -77,6 +77,30 @@ sealed interface PageFont {
     data object Fallback : PageFont
 }
 
+/**
+ * The surah names in calligraphy (Quran Foundation, downloaded with the page fonts, ADR 0013): a TTF file on Android
+ * ([file]), the WOFF bytes on iOS ([bytes]). Draw a name with [glyph] and the word «سورة» with [SURAH_WORD].
+ */
+class SurahNameFont(val file: String? = null, val bytes: ByteArray? = null) {
+    init {
+        require(file != null || bytes != null) { "A surah-name font needs a file or bytes" }
+    }
+
+    companion object {
+        /** «سورة» in the font. */
+        const val SURAH_WORD: String = "\uE000"
+
+        /** Surah [number]'s name, keyed by its number read as hex digits (5 → U+E005, 10 → U+E010). */
+        fun glyph(number: Int): String {
+            require(number in 1..SURAH_COUNT) { "Surah $number is not 1..$SURAH_COUNT" }
+            return (SURAH_WORD.first().code + number.toString().toInt(HEX)).toChar().toString()
+        }
+
+        private const val SURAH_COUNT = 114
+        private const val HEX = 16
+    }
+}
+
 /** What to draw for this word in [font]: its glyph code in the page's own font, or its Unicode text. */
 fun QuranWord.drawnWith(font: PageFont): String = if (font is PageFont.Exact) glyph else text
 

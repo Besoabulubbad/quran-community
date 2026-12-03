@@ -13,8 +13,12 @@ import java.net.UnknownHostException
 /** Fetches a page font over HTTPS with the platform's HTTP stack; nothing is sent but the request for the file. */
 internal class AndroidFontFetcher : FontFetcher {
 
-    override suspend fun fetch(page: Int): FetchResult = withContext(Dispatchers.IO) {
-        val connection = URL(FontSource.url(page)).openConnection() as HttpURLConnection
+    override suspend fun fetch(page: Int): FetchResult = get(FontSource.url(page))
+
+    override suspend fun fetchSurahNames(): FetchResult = get(FontSource.SURAH_NAMES_URL)
+
+    private suspend fun get(address: String): FetchResult = withContext(Dispatchers.IO) {
+        val connection = URL(address).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS

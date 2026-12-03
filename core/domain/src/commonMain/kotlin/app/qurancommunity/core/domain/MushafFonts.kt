@@ -3,10 +3,12 @@ package app.qurancommunity.core.domain
 import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.quran.font.FontDownloadScheduler
 import app.qurancommunity.core.quran.font.FontSource
 import app.qurancommunity.core.quran.font.PageFontDownloader
 import app.qurancommunity.core.quran.font.PageFontProvider
+import app.qurancommunity.core.quran.font.SurahNameFontProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -30,6 +32,9 @@ interface MushafFonts {
 
     val progress: Flow<FontsProgress>
 
+    /** The surah names in calligraphy for the bands: null until downloaded, then the font. */
+    fun surahNames(): Flow<SurahNameFont?>
+
     suspend fun mobileData(): MobileData
 
     /** Starts (or resumes) the download with the remembered answer: on Wi-Fi only unless mobile data was allowed. */
@@ -46,11 +51,14 @@ interface MushafFonts {
 
 internal class DownloadedMushafFonts(
     private val provider: PageFontProvider,
+    private val names: SurahNameFontProvider,
     private val downloader: PageFontDownloader,
     private val scheduler: FontDownloadScheduler,
     private val preferences: PreferencesRepository,
 ) : MushafFonts {
     override fun font(page: Int): Flow<PageFont> = provider.font(page)
+
+    override fun surahNames(): Flow<SurahNameFont?> = names.font()
 
     override val progress: Flow<FontsProgress> = downloader.progress.map { FontsProgress(it.present, it.running) }
 

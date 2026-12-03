@@ -36,7 +36,10 @@ class AndroidPageFontCache internal constructor(
     private val directory: File,
     private val keep: Int = DEFAULT_KEEP,
 ) {
-    constructor(context: Context, store: PageFontStore) : this(store, File(context.cacheDir, "mushaf-ttf"))
+    constructor(context: Context, store: PageFontStore) : this(store, File(context.cacheDir, DIRECTORY)) {
+        // Fonts cached before hinting was dropped draw some glyphs mangled: rebuild them.
+        File(context.cacheDir, HINTED_DIRECTORY).deleteRecursively()
+    }
 
     /** The page's TTF file, or null when its font is not downloaded (draw the fallback). */
     @Synchronized
@@ -50,9 +53,27 @@ class AndroidPageFontCache internal constructor(
         val font = decodeStored(page) ?: return null
         directory.mkdirs()
         val partial = File(directory, "p$page.ttf.partial")
-        partial.writeBytes(font.bytes)
+        partial.writeBytes(Woff.unhinted(font))
         partial.renameTo(file)
         prune()
+        return file
+    }
+
+    /** The surah-name font as a TTF (kept beside the page cache, never pruned), or null when not downloaded. */
+    @Synchronized
+    fun surahNamesTtf(): File? {
+        val file = File(directory, SURAH_NAMES_TTF)
+        if (file.isFile) return file
+        val font = store.readSurahNames()?.let { woff ->
+            runCatching { Woff.decode(woff) }.getOrElse {
+                store.deleteSurahNames()
+                null
+            }
+        } ?: return null
+        directory.mkdirs()
+        val partial = File(directory, "$SURAH_NAMES_TTF.partial")
+        partial.writeBytes(Woff.unhinted(font))
+        partial.renameTo(file)
         return file
     }
 
@@ -74,5 +95,10 @@ class AndroidPageFontCache internal constructor(
 
     private companion object {
         const val DEFAULT_KEEP = 30
+        const val DIRECTORY = "mushaf-ttf-unhinted"
+        const val HINTED_DIRECTORY = "mushaf-ttf"
+
+        /** Not ".ttf", so pruning the page cache leaves it alone. */
+        const val SURAH_NAMES_TTF = "sura_names.font"
     }
 }
