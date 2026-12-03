@@ -34,7 +34,8 @@ import app.qurancommunity.core.designsystem.tokens.Space
 
 /**
  * A chip (design v8 §6): `chip` high (48 to touch), `pill`, `label`. Off: `surface` with a `lineStrong` border. On:
- * `inverse` with `onInverse`, so selection never relies on colour alone (§9: the fill changes too).
+ * `inverse` with `onInverse`, so selection never relies on colour alone (§9: the fill changes too). An [action] chip
+ * («+ كلمة», «متقدم», «كل القرآن ▾») is a button, not a selectable tab; [trailing] adds the chevron of a menu.
  */
 @Composable
 fun Chip(
@@ -43,6 +44,8 @@ fun Chip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: AppIcon? = null,
+    trailing: AppIcon? = null,
+    action: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
@@ -52,19 +55,21 @@ fun Chip(
     )
     val content = if (selected) colors.onInverse else colors.text
     val border = if (selected) Modifier else Modifier.border(Border.hairline, colors.lineStrong, shape)
-    TouchTarget(modifier.semantics { this.selected = selected }) {
+    val state = if (action) Modifier else Modifier.semantics { this.selected = selected }
+    TouchTarget(modifier.then(state)) {
         Row(
             modifier = Modifier
                 .heightIn(min = Size.chip)
                 .background(fill, shape)
                 .then(border)
-                .tappable(shape, Role.Tab, onClick)
+                .tappable(shape, if (action) Role.Button else Role.Tab, onClick)
                 .padding(horizontal = Space.s12),
             horizontalArrangement = Arrangement.spacedBy(Space.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconS)
             BasicText(text, style = AppTheme.text.label.copy(color = content))
+            if (trailing != null) Icon(trailing, contentDescription = null, tint = content, size = Size.iconS)
         }
     }
 }
