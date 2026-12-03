@@ -1,26 +1,40 @@
 package app.qurancommunity.feature.mushaf
 
 import app.qurancommunity.core.common.AppResult
+import app.qurancommunity.core.data.CollectionsRepository
 import app.qurancommunity.core.data.ReadingRepository
+import app.qurancommunity.core.domain.AyahActions
 import app.qurancommunity.core.domain.ReadMushaf
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.AyahPosition
+import app.qurancommunity.core.model.CollectedVerse
+import app.qurancommunity.core.model.CollectionPlace
+import app.qurancommunity.core.model.DoorMention
 import app.qurancommunity.core.model.HizbPosition
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.MushafPosition
 import app.qurancommunity.core.model.QuranWord
 import app.qurancommunity.core.model.RevelationPlace
+import app.qurancommunity.core.model.RootUsage
+import app.qurancommunity.core.model.SharedPhrase
 import app.qurancommunity.core.model.Surah
+import app.qurancommunity.core.model.SurahOverview
+import app.qurancommunity.core.model.VerseCollection
+import app.qurancommunity.core.model.WordMorphology
+import app.qurancommunity.core.model.WordRange
+import app.qurancommunity.core.model.WordStudy
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.quran.QuranReader
+import app.qurancommunity.core.quran.QuranStudy
 import app.qurancommunity.core.testing.runAppTest
 import app.qurancommunity.core.ui.ScreenState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -54,10 +68,67 @@ class MushafViewModelTest {
         override suspend fun pageOpened(page: Int) = Unit
     }
 
+    private val study = object : QuranStudy {
+        override suspend fun sharedPhrases(key: AyahKey): AppResult<List<SharedPhrase>> = error("unused")
+        override suspend fun morphology(key: AyahKey): AppResult<List<WordMorphology>> = error("unused")
+        override suspend fun rootUsage(root: String): AppResult<RootUsage> = error("unused")
+        override suspend fun wordStudy(key: AyahKey, position: Int): AppResult<WordStudy> = error("unused")
+        override suspend fun surahOverview(surah: Int, rootCount: Int): AppResult<SurahOverview> = error("unused")
+        override suspend fun doorsQuoting(key: AyahKey) =
+            AppResult.Success(listOf(DoorMention("sabr", "الصبر", true), DoorMention("hidden", "مخفي", false)))
+    }
+
+    private class Collections : CollectionsRepository {
+        val members = MutableStateFlow<Map<AyahKey, Set<String>>>(emptyMap())
+        override fun collections(): Flow<List<VerseCollection>> = emptyFlow()
+        override fun verses(collectionId: String): Flow<List<CollectedVerse>> = emptyFlow()
+        override fun placesOf(key: AyahKey): Flow<List<CollectionPlace>> = members.map { all ->
+            all[key].orEmpty().map { CollectionPlace(it, null, isDefault = true, note = null) }
+        }
+        override suspend fun ensureDefault() = "default"
+        override suspend fun create(name: String) = error("unused")
+        override suspend fun rename(collectionId: String, name: String) = Unit
+        override suspend fun delete(collectionId: String) = Unit
+        override suspend fun setMembership(key: AyahKey, collectionIds: Set<String>, quote: WordRange?) {
+            members.value += key to collectionIds
+        }
+        override suspend fun move(collectionId: String, key: AyahKey, index: Int) = Unit
+        override suspend fun setNote(collectionId: String, key: AyahKey, note: String?) = Unit
+    }
+
+    private fun model(key: MushafKey, reading: Reading, collections: Collections = Collections()) =
+        MushafViewModel(key, ReadMushaf(quran, reading), AyahActions(quran, study, collections))
+
+    @Test
+    fun tapping_a_word_selects_its_ayah_and_the_sheet_saves_and_removes_it() = runAppTest {
+        val collections = Collections()
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(AyahKey(2, 40), model.state.value.selected)
+        assertEquals(listOf("الصبر"), model.state.value.about?.doors, "only visible doors are named")
+        assertEquals("البقرة", model.state.value.about?.surahName)
+
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("default"), collections.members.value[AyahKey(2, 40)])
+        assertEquals(Notice.Saved, model.state.value.notice)
+        assertEquals(true, model.state.value.saved)
+
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptySet(), collections.members.value[AyahKey(2, 40)])
+        assertEquals(Notice.Removed, model.state.value.notice)
+
+        model.onIntent(MushafIntent.CloseSheet)
+        assertNull(model.state.value.selected)
+    }
+
     @Test
     fun a_jump_opens_at_its_verse_highlighted_and_the_reading_moves_only_when_a_page_is_turned() = runAppTest {
         val reading = Reading()
-        val model = MushafViewModel(MushafKey(verseKey = "2:40"), ReadMushaf(quran, reading))
+        val model = model(MushafKey(verseKey = "2:40"), reading)
         testScheduler.advanceUntilIdle()
         assertEquals(40, model.state.value.opening)
         assertEquals(AyahKey(2, 40), model.state.value.highlight)

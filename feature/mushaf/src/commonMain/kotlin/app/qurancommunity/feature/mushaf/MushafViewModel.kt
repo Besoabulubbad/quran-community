@@ -2,14 +2,19 @@ package app.qurancommunity.feature.mushaf
 
 import androidx.lifecycle.viewModelScope
 import app.qurancommunity.core.common.AppResult
+import app.qurancommunity.core.domain.AyahActions
 import app.qurancommunity.core.domain.ReadMushaf
 import app.qurancommunity.core.model.AyahKey
+import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
+import app.qurancommunity.core.navigation.CommunityKey
+import app.qurancommunity.core.navigation.ComposeKey
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.navigation.MushafSearchKey
 import app.qurancommunity.core.navigation.QuranHubKey
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.ScreenViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -19,7 +24,10 @@ import kotlinx.coroutines.launch
 class MushafViewModel(
     private val key: MushafKey,
     private val reader: ReadMushaf,
+    private val actions: AyahActions,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
+
+    private var savedJob: Job? = null
 
     init {
         open()
@@ -31,6 +39,51 @@ class MushafViewModel(
         MushafIntent.Back -> sendEffect(MushafEffect.Back)
         MushafIntent.OpenIndex -> sendEffect(MushafEffect.OpenElsewhere(listOf(QuranHubKey)))
         MushafIntent.OpenSearch -> sendEffect(MushafEffect.OpenElsewhere(listOf(MushafSearchKey())))
+        is MushafIntent.TapWord -> tap(intent.page, intent.line, intent.word)
+        MushafIntent.CloseSheet -> close()
+        MushafIntent.ToggleSave -> toggleSave()
+        is MushafIntent.Share -> sendEffect(MushafEffect.Share(intent.text))
+        is MushafIntent.Copy -> {
+            sendEffect(MushafEffect.Copy(intent.text))
+            setState { copy(notice = Notice.Copied) }
+        }
+        MushafIntent.Ask -> ask()
+        MushafIntent.NoticeShown -> setState { copy(notice = null) }
+    }
+
+    /** The tapped word's whole ayah is selected; the sheet opens with what it says about it. */
+    private fun tap(page: Int, line: Int, word: Int) {
+        val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return
+        val words = loaded.page.lines.getOrNull(line) as? MushafLine.Words ?: return
+        val key = words.words.getOrNull(word)?.ayah ?: return
+        setState { copy(selected = key, about = null) }
+        viewModelScope.launch {
+            val about = (actions.about(key) as? AppResult.Success)?.value
+            if (currentState.selected == key) setState { copy(about = about) }
+        }
+        savedJob?.cancel()
+        savedJob = viewModelScope.launch { actions.saved(key).collect { saved -> setState { copy(saved = saved) } } }
+    }
+
+    private fun close() {
+        savedJob?.cancel()
+        setState { copy(selected = null, about = null) }
+    }
+
+    private fun toggleSave() {
+        val key = currentState.selected ?: return
+        viewModelScope.launch {
+            val saved = actions.toggleSaved(key)
+            setState { copy(notice = if (saved) Notice.Saved else Notice.Removed) }
+        }
+    }
+
+    /** «اسأل عنها في المجتمع»: a question in المجتمع with this verse attached (design v8 B7). */
+    private fun ask() {
+        val key = currentState.selected ?: return
+        close()
+        val compose = ComposeKey(postType = QUESTION, verseKey = key.toString())
+        sendEffect(MushafEffect.OpenElsewhere(listOf(CommunityKey, compose)))
     }
 
     private fun open() {
@@ -73,6 +126,10 @@ class MushafViewModel(
             }
             setState { copy(pages = pages + (page to state)) }
         }
+    }
+
+    private companion object {
+        const val QUESTION = "question"
     }
 
     private fun parseVerse(text: String): AyahKey? =

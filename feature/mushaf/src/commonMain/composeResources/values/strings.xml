@@ -20,6 +20,21 @@
     <string name="reader_ayahs_few">%1$s آيات</string>
     <string name="reader_ayahs_many">%1$s آية</string>
     <string name="reader_ayahs_other">%1$s آية</string>
+    <!-- The ayah sheet (design v8 C3) -->
+    <string name="reader_sheet_title">%1$s ، الآية %2$s</string>
+    <string name="reader_save">احفظ</string>
+    <string name="reader_saved">محفوظة</string>
+    <string name="reader_share">شارك</string>
+    <string name="reader_copy">انسخ</string>
+    <string name="reader_ask">اسأل عنها في المجتمع</string>
+    <string name="reader_doors_one">في باب: %1$s</string>
+    <string name="reader_doors_two">في بابين: %1$s</string>
+    <string name="reader_doors_more">في أبواب: %1$s</string>
+    <!-- Shared and copied with the verse, after it -->
+    <string name="reader_share_ref">سورة %1$s ، الآية %2$s</string>
+    <string name="reader_notice_saved">حُفظت في المحفوظات</string>
+    <string name="reader_notice_removed">أُزيلت من المحفوظات</string>
+    <string name="reader_notice_copied">نُسخت الآية</string>
     <string name="reader_error">تعذّر فتح الصفحة.</string>
     <string name="reader_retry">حاول مجددًا</string>
 </resources>

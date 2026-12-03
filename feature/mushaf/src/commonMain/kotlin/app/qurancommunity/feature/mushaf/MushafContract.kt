@@ -1,5 +1,6 @@
 package app.qurancommunity.feature.mushaf
 
+import app.qurancommunity.core.domain.AyahAbout
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.navigation.AppNavKey
@@ -18,7 +19,14 @@ data class MushafUiState(
     val pages: Map<Int, ScreenState<ReaderPage>> = emptyMap(),
     val highlight: AyahKey? = null,
     val failed: Boolean = false,
+    val selected: AyahKey? = null,
+    val about: AyahAbout? = null,
+    val saved: Boolean = false,
+    val notice: Notice? = null,
 ) : UiState
+
+/** The short confirmation after an action (design v8 §6 Toast). */
+enum class Notice { Saved, Removed, Copied }
 
 sealed interface MushafIntent : UiIntent {
     /** [page] is on screen; [turned] when the reader swiped to it (it then becomes the reading's place). */
@@ -27,9 +35,20 @@ sealed interface MushafIntent : UiIntent {
     data object Back : MushafIntent
     data object OpenIndex : MushafIntent
     data object OpenSearch : MushafIntent
+
+    /** A word was tapped: its whole ayah is selected and the ayah sheet opens (design v8 C3; word tap is off). */
+    data class TapWord(val page: Int, val line: Int, val word: Int) : MushafIntent
+    data object CloseSheet : MushafIntent
+    data object ToggleSave : MushafIntent
+    data class Share(val text: String) : MushafIntent
+    data class Copy(val text: String) : MushafIntent
+    data object Ask : MushafIntent
+    data object NoticeShown : MushafIntent
 }
 
 sealed interface MushafEffect : UiEffect {
     data object Back : MushafEffect
     data class OpenElsewhere(val path: List<AppNavKey>) : MushafEffect
+    data class Share(val text: String) : MushafEffect
+    data class Copy(val text: String) : MushafEffect
 }

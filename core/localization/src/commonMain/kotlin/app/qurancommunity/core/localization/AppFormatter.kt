@@ -28,6 +28,9 @@ class AppFormatter(val language: AppLanguage) {
     /** Parts of one meta line: «تلاوة ، يوتيوب» / "Recitation, YouTube" (design v8: « ، », never «·»). */
     fun parts(vararg parts: String): String = parts.joinToString(listSeparator)
 
+    /** [parts] for a list («في بابين: الصبر ، الشكر»). */
+    fun parts(parts: List<String>): String = parts.joinToString(listSeparator)
+
     /** «البقرة ١٧٢» / "Al-Baqarah 172": the short reference (cards, chips). */
     fun reference(surahName: String, ayah: Int): String = "$surahName ${digits(ayah)}"
 
