@@ -108,3 +108,8 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **The ayah's end** is the Mushaf's own mark from the text («۝١٨»), drawn in the Quran font as on the printed page, not «﴿١٨﴾» in the interface font.
     - **Opening search** focuses the field with the keyboard up.
 31. **Word spacing in verses outside the Mushaf.** The Quran font's own space is drawn for a justified page and is very narrow in running text, so the words seemed to touch. Verse cards separate words with an en space.
+32. **The reader (C2), first version.**
+    - Pages are drawn in the bundled Digital Khatt, which follows the Madinah layout line by line (ADR 0013's fallback), until the exact page fonts are downloaded in a later step. The "exact page on its way" note is not shown yet: nothing is downloading.
+    - Each page's type is the largest at which every line fits; full lines are justified, centred lines centred.
+    - The surah band sits in its line of the page as one framed line, and wraps its details under the name with large text.
+    - A jump (search, an index row) lands on the verse, highlighted in `accent`. Only pages the reader turns to move the Mushaf reading's place (docs/specs/screens.md §4).
