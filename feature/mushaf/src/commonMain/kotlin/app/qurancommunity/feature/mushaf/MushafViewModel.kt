@@ -39,6 +39,8 @@ class MushafViewModel(
         open()
         viewModelScope.launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
         viewModelScope.launch { askAboutMobileData() }
+        // Every surah's basmala is drawn in page 1's font (the printed basmala), so page 1 is followed from the start.
+        followFont(BASMALA_PAGE)
         viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
     }
 
@@ -158,8 +160,10 @@ class MushafViewModel(
         }
     }
 
-    private companion object {
-        const val QUESTION = "question"
+    companion object {
+        /** The page whose font draws 1:1, the basmala every surah's start shows. */
+        const val BASMALA_PAGE = 1
+        private const val QUESTION = "question"
     }
 
     private fun parseVerse(text: String): AyahKey? =

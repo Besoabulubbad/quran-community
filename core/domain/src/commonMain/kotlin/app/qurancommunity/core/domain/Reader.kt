@@ -6,13 +6,15 @@ import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.MushafPosition
+import app.qurancommunity.core.model.QuranWord
 import app.qurancommunity.core.model.Surah
 import app.qurancommunity.core.quran.QuranReader
 import kotlinx.coroutines.flow.first
 
 /**
  * A printed page ready for the reader (design v8 C2): its lines, the surah open at its top, where it sits («الجزء ،
- * الحزب ، الربع»), the surahs whose bands it shows, and the basmala's words for its basmala lines.
+ * الحزب ، الربع»), the surahs whose bands it shows, and the basmala's words for its basmala lines: 1:1 without its
+ * end mark, whose glyphs are drawn in page 1's font, the printed basmala's calligraphy.
  */
 data class ReaderPage(
     val page: MushafPage,
@@ -21,7 +23,7 @@ data class ReaderPage(
     val hizb: Int,
     val quarter: Int,
     val bands: Map<Int, Surah>,
-    val basmala: List<String>,
+    val basmala: List<QuranWord>,
 )
 
 /** Where the reader opens: a page, and the verse to show highlighted on arrival, if any. */
@@ -35,7 +37,7 @@ data class ReaderStart(val page: Int, val verse: AyahKey?)
 class ReadMushaf(private val quran: QuranReader, private val reading: ReadingRepository) {
 
     private var surahs: List<Surah>? = null
-    private var basmala: List<String>? = null
+    private var basmala: List<QuranWord>? = null
 
     /** Where to open: [verse]'s page, else [page], else where the Mushaf reading was left, else page 1. */
     suspend fun start(page: Int?, verse: AyahKey?): AppResult<ReaderStart> {
@@ -54,7 +56,7 @@ class ReadMushaf(private val quran: QuranReader, private val reading: ReadingRep
         val page = quran.page(number).orReturn { return it }
         val all = surahs ?: quran.surahs().orReturn { return it }.also { surahs = it }
         val opening = basmala ?: quran.ayah(AyahKey(1, 1)).orReturn { return it }.words
-            .filterNot { it.isAyahEnd }.map { it.text }.also { basmala = it }
+            .filterNot { it.isAyahEnd }.also { basmala = it }
         val firstWord = page.lines.filterIsInstance<MushafLine.Words>().first().words.first()
         val position = quran.position(firstWord.ayah).orReturn { return it }
         val bands = page.lines.filterIsInstance<MushafLine.SurahTitle>()
