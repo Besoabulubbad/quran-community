@@ -119,3 +119,8 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - احفظ keeps the ayah in the default collection, «المحفوظات», and the tile turns into «محفوظة». Tapping it again takes the ayah out. The add-to sheet with checkmarks comes with the collections screens.
     - شارك and انسخ carry the ayah's words from the text, then «سورة البقرة ، الآية ٣».
     - The confirmation shows at the top while the sheet is open, so it is not hidden behind the sheet.
+34. **The exact page fonts in the reader (ADR 0013, 0016), and §3's copy.**
+    - The download starts on the first launch, on Wi-Fi, by itself; with onboarding it moves to its end.
+    - On mobile data the reader is asked once, as a sheet: «نزّل خط المصحف الدقيق», the size, «نزّل الآن» or «على Wi-Fi فقط». The answer is remembered.
+    - While the open page waits for its font, it is drawn in Digital Khatt, and a quiet caption under the page bar reads «يُنزَّل خط المصحف الدقيق ، ١٢٠ من ٦٠٤». It disappears once the page has its font.
+    - The basmala and the surah bands stay in the bundled fonts: a page font holds only its own words' glyphs.

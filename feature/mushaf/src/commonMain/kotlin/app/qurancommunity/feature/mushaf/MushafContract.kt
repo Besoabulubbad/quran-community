@@ -1,8 +1,10 @@
 package app.qurancommunity.feature.mushaf
 
 import app.qurancommunity.core.domain.AyahAbout
+import app.qurancommunity.core.domain.FontsProgress
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.model.AyahKey
+import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.navigation.AppNavKey
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.UiEffect
@@ -23,6 +25,9 @@ data class MushafUiState(
     val about: AyahAbout? = null,
     val saved: Boolean = false,
     val notice: Notice? = null,
+    val fonts: Map<Int, PageFont> = emptyMap(),
+    val fontsProgress: FontsProgress? = null,
+    val askMobileData: Boolean = false,
 ) : UiState
 
 /** The short confirmation after an action (design v8 §6 Toast). */
@@ -44,6 +49,9 @@ sealed interface MushafIntent : UiIntent {
     data class Copy(val text: String) : MushafIntent
     data object Ask : MushafIntent
     data object NoticeShown : MushafIntent
+
+    /** The one-time question about downloading the Mushaf's fonts on mobile data (ADR 0013). */
+    data class AnswerMobileData(val allow: Boolean) : MushafIntent
 }
 
 sealed interface MushafEffect : UiEffect {

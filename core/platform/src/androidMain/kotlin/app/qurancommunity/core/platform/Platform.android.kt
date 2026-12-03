@@ -2,6 +2,7 @@ package app.qurancommunity.core.platform
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.provider.Settings
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -21,8 +22,14 @@ internal class AndroidMotionSettings(private val context: Context) : MotionSetti
         get() = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 }
 
+internal class AndroidNetworkInfo(private val context: Context) : NetworkInfo {
+    override fun metered(): Boolean =
+        context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
+}
+
 actual val platformModule: Module = module {
     single<ShareSheet> { AndroidShareSheet(get()) }
     single<MotionSettings> { AndroidMotionSettings(get()) }
     single<LocationProvider> { AndroidLocationProvider(get()) }
+    single<NetworkInfo> { AndroidNetworkInfo(get()) }
 }
