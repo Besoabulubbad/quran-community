@@ -113,3 +113,9 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - Each page's type is the largest at which every line fits; full lines are justified, centred lines centred.
     - The surah band sits in its line of the page as one framed line, and wraps its details under the name with large text.
     - A jump (search, an index row) lands on the verse, highlighted in `accent`. Only pages the reader turns to move the Mushaf reading's place (docs/specs/screens.md §4).
+33. **The ayah sheet (C3), first version.**
+    - Tapping any word selects its whole ayah on `selection`, across lines.
+    - The sheet shows احفظ / شارك / انسخ. «استمع» (the filled one) and «من هنا» join with the audio player, so no button does nothing meanwhile.
+    - احفظ keeps the ayah in the default collection, «المحفوظات», and the tile turns into «محفوظة». Tapping it again takes the ayah out. The add-to sheet with checkmarks comes with the collections screens.
+    - شارك and انسخ carry the ayah's words from the text, then «سورة البقرة ، الآية ٣».
+    - The confirmation shows at the top while the sheet is open, so it is not hidden behind the sheet.

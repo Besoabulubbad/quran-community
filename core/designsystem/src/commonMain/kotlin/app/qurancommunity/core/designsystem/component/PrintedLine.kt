@@ -1,6 +1,8 @@
 package app.qurancommunity.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -34,9 +36,16 @@ import app.qurancommunity.core.designsystem.tokens.Space
 
 /** A line of a printed Mushaf page, as the layout gives it. */
 sealed interface PrintedLine {
-    /** Words in order; [highlighted] holds the indices shown in `accent`; a [centered] line is not justified. */
-    data class Words(val words: List<String>, val centered: Boolean, val highlighted: Set<Int> = emptySet()) :
-        PrintedLine
+    /**
+     * Words in order; [highlighted] holds the indices shown in `accent` (a jump's verse), [selected] those of the
+     * ayah the reader tapped (on `selection`); a [centered] line is not justified.
+     */
+    data class Words(
+        val words: List<String>,
+        val centered: Boolean,
+        val highlighted: Set<Int> = emptySet(),
+        val selected: Set<Int> = emptySet(),
+    ) : PrintedLine
 
     /** The basmala on its own line, centred and not numbered. */
     data class Basmala(val words: List<String>) : PrintedLine
@@ -52,7 +61,12 @@ sealed interface PrintedLine {
  * Words are the text the caller draws them with (the page's own font, or Digital Khatt, ADR 0013).
  */
 @Composable
-fun PrintedPage(lines: List<PrintedLine>, modifier: Modifier = Modifier, spoken: String? = null) {
+fun PrintedPage(
+    lines: List<PrintedLine>,
+    modifier: Modifier = Modifier,
+    spoken: String? = null,
+    onWordTap: ((line: Int, word: Int) -> Unit)? = null,
+) {
     val base = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -77,10 +91,13 @@ fun PrintedPage(lines: List<PrintedLine>, modifier: Modifier = Modifier, spoken:
                 base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale)
             }
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
-                lines.forEach { line ->
+                lines.forEachIndexed { index, line ->
                     when (line) {
-                        is PrintedLine.Words -> WordsLine(line.words, line.centered, line.highlighted, style)
-                        is PrintedLine.Basmala -> WordsLine(line.words, centered = true, emptySet(), style)
+                        is PrintedLine.Words -> {
+                            val tap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } }
+                            WordsLine(line, style, tap)
+                        }
+                        is PrintedLine.Basmala -> WordsLine(PrintedLine.Words(line.words, centered = true), style, null)
                         is PrintedLine.Band -> BandLine(line)
                     }
                 }
@@ -89,20 +106,31 @@ fun PrintedPage(lines: List<PrintedLine>, modifier: Modifier = Modifier, spoken:
     }
 }
 
+/** A line of words; tapping a word (when [onTap] is given) tells which, so the reader can select its ayah. */
 @Composable
-private fun WordsLine(words: List<String>, centered: Boolean, highlighted: Set<Int>, style: TextStyle) {
+private fun WordsLine(line: PrintedLine.Words, style: TextStyle, onTap: ((word: Int) -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (centered) {
+        horizontalArrangement = if (line.centered) {
             Arrangement.spacedBy(Space.s4, Alignment.CenterHorizontally)
         } else {
             Arrangement.SpaceBetween
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        words.forEachIndexed { index, word ->
-            val color = if (index in highlighted) AppTheme.colors.accent else AppTheme.colors.text
-            BasicText(word, style = style.copy(color = color), maxLines = 1)
+        line.words.forEachIndexed { index, word ->
+            val color = if (index in line.highlighted) AppTheme.colors.accent else AppTheme.colors.text
+            val selected = if (index in line.selected) {
+                Modifier.background(AppTheme.colors.selection, RoundedCornerShape(Radius.s))
+            } else {
+                Modifier
+            }
+            val tap = if (onTap != null) {
+                Modifier.clickable(interactionSource = null, indication = null) { onTap(index) }
+            } else {
+                Modifier
+            }
+            BasicText(word, style = style.copy(color = color), maxLines = 1, modifier = selected.then(tap))
         }
     }
 }

@@ -108,7 +108,7 @@ fun ModalSheet(
 }
 
 /** One action of the [AyahSheet]: its icon, its label and what it does. */
-data class AyahAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)
+data class AyahAction(val icon: AppIcon, val label: String, val onClick: () -> Unit, val primary: Boolean = false)
 
 /**
  * The ayah sheet (design v8 §6, C3; ADR 0018: word tap is off, so this is what tapping an ayah opens). The [title]
@@ -127,9 +127,10 @@ fun AyahSheet(
     modifier: Modifier = Modifier,
     doors: String? = null,
 ) {
-    require(actions.size == ACTIONS) { "The ayah sheet has $ACTIONS actions (design v8 §6)" }
+    require(actions.size in 1..ACTIONS) { "The ayah sheet has up to $ACTIONS actions (design v8 §6)" }
     val colors = AppTheme.colors
-    SheetSurface(modifier) {
+    // The content only: ModalSheet (or SheetSurface) draws the sheet around it, with its one grab handle.
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
             BasicText(
                 title,
@@ -150,10 +151,10 @@ fun AyahSheet(
             verticalArrangement = Arrangement.spacedBy(Space.s8),
             maxItemsInEachRow = ACTIONS,
         ) {
-            actions.forEachIndexed { index, action ->
+            actions.forEach { action ->
                 ActionTile(
                     action = action,
-                    filled = index == 0,
+                    filled = action.primary,
                     modifier = Modifier.weight(1f).widthIn(min = widest + Space.s8 + Space.s8),
                 )
             }

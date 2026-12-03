@@ -15,14 +15,20 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.qurancommunity.core.designsystem.AppTheme
+import app.qurancommunity.core.designsystem.component.AyahAction
+import app.qurancommunity.core.designsystem.component.AyahSheet
 import app.qurancommunity.core.designsystem.component.EmptyState
+import app.qurancommunity.core.designsystem.component.ModalSheet
 import app.qurancommunity.core.designsystem.component.PageBar
 import app.qurancommunity.core.designsystem.component.PrintedLine
 import app.qurancommunity.core.designsystem.component.PrintedPage
 import app.qurancommunity.core.designsystem.component.ReaderTopBar
 import app.qurancommunity.core.designsystem.component.ReaderTopBarLabels
+import app.qurancommunity.core.designsystem.component.Toast
+import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.tokens.Layout
 import app.qurancommunity.core.designsystem.tokens.Space
+import app.qurancommunity.core.domain.AyahAbout
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.localization.AppFormatter
 import app.qurancommunity.core.localization.LocalAppLanguage
@@ -34,6 +40,7 @@ import app.qurancommunity.core.ui.Plural
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.pluralString
 import app.qurancommunity.feature.mushaf.resources.Res
+import app.qurancommunity.feature.mushaf.resources.reader_ask
 import app.qurancommunity.feature.mushaf.resources.reader_ayahs_few
 import app.qurancommunity.feature.mushaf.resources.reader_ayahs_many
 import app.qurancommunity.feature.mushaf.resources.reader_ayahs_one
@@ -41,20 +48,33 @@ import app.qurancommunity.feature.mushaf.resources.reader_ayahs_other
 import app.qurancommunity.feature.mushaf.resources.reader_ayahs_two
 import app.qurancommunity.feature.mushaf.resources.reader_ayahs_zero
 import app.qurancommunity.feature.mushaf.resources.reader_back
+import app.qurancommunity.feature.mushaf.resources.reader_copy
+import app.qurancommunity.feature.mushaf.resources.reader_doors_more
+import app.qurancommunity.feature.mushaf.resources.reader_doors_one
+import app.qurancommunity.feature.mushaf.resources.reader_doors_two
 import app.qurancommunity.feature.mushaf.resources.reader_error
 import app.qurancommunity.feature.mushaf.resources.reader_hizb
 import app.qurancommunity.feature.mushaf.resources.reader_index
 import app.qurancommunity.feature.mushaf.resources.reader_juz
 import app.qurancommunity.feature.mushaf.resources.reader_meccan
 import app.qurancommunity.feature.mushaf.resources.reader_medinan
+import app.qurancommunity.feature.mushaf.resources.reader_notice_copied
+import app.qurancommunity.feature.mushaf.resources.reader_notice_removed
+import app.qurancommunity.feature.mushaf.resources.reader_notice_saved
 import app.qurancommunity.feature.mushaf.resources.reader_of
 import app.qurancommunity.feature.mushaf.resources.reader_order
 import app.qurancommunity.feature.mushaf.resources.reader_page
 import app.qurancommunity.feature.mushaf.resources.reader_quarter
 import app.qurancommunity.feature.mushaf.resources.reader_retry
+import app.qurancommunity.feature.mushaf.resources.reader_save
+import app.qurancommunity.feature.mushaf.resources.reader_saved
 import app.qurancommunity.feature.mushaf.resources.reader_search
+import app.qurancommunity.feature.mushaf.resources.reader_share
+import app.qurancommunity.feature.mushaf.resources.reader_share_ref
+import app.qurancommunity.feature.mushaf.resources.reader_sheet_title
 import app.qurancommunity.feature.mushaf.resources.reader_surah
 import app.qurancommunity.feature.mushaf.resources.reader_surahs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
@@ -64,11 +84,32 @@ import org.jetbrains.compose.resources.stringResource
  * printed pages swiped right to left as in a Mushaf, and «الصفحة n من ٦٠٤».
  */
 @Composable
-fun MushafScreen(state: MushafUiState, onIntent: (MushafIntent) -> Unit, modifier: Modifier = Modifier) {
+fun MushafScreen(
+    state: MushafUiState,
+    onIntent: (MushafIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
+) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
+    Box(modifier.fillMaxSize()) {
+        Reader(state, format, onIntent)
+        ModalSheet(
+            visible = state.selected != null && state.about != null,
+            onDismiss = { onIntent(MushafIntent.CloseSheet) },
+            reducedMotion = reducedMotion,
+        ) {
+            state.about?.let { about -> Sheet(about, state.saved, format, onIntent) }
+        }
+        // Over the sheet, so the confirmation is seen while the sheet is open.
+        Notice(state.notice, onIntent, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+@Composable
+private fun Reader(state: MushafUiState, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
     val opening = state.opening
-    Column(modifier.fillMaxSize().background(AppTheme.colors.mushafBg)) {
+    Column(Modifier.fillMaxSize().background(AppTheme.colors.mushafBg)) {
         val current = state.current?.let { (state.pages[it] as? ScreenState.Content)?.data }
         ReaderTopBar(
             surah = current?.surah?.name.orEmpty(),
@@ -116,7 +157,10 @@ private fun Pages(
         val number = index + 1
         Box(Modifier.fillMaxSize().padding(horizontal = Layout.screenPadding, vertical = Space.s8)) {
             when (val page = state.pages[number]) {
-                is ScreenState.Content -> PrintedPage(lines(page.data, state.highlight, format))
+                is ScreenState.Content -> PrintedPage(
+                    lines = lines(page.data, state.highlight, state.selected, format),
+                    onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
+                )
                 is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
                 ScreenState.Loading, ScreenState.Empty, null -> Unit
             }
@@ -126,7 +170,7 @@ private fun Pages(
 
 /** The page's lines for the printed page: the surah bands, the basmala, and the words (the arrival verse lit). */
 @Composable
-private fun lines(page: ReaderPage, highlight: AyahKey?, format: AppFormatter): List<PrintedLine> =
+private fun lines(page: ReaderPage, highlight: AyahKey?, selected: AyahKey?, format: AppFormatter): List<PrintedLine> =
     page.page.lines.map { line ->
         when (line) {
             is MushafLine.SurahTitle -> {
@@ -151,9 +195,64 @@ private fun lines(page: ReaderPage, highlight: AyahKey?, format: AppFormatter): 
                 words = line.words.map { it.text },
                 centered = line.centered,
                 highlighted = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == highlight },
+                selected = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == selected },
             )
         }
     }
+
+/**
+ * The ayah sheet (design v8 C3): «البقرة ، الآية ٢٥٥», the doors it is in, احفظ / شارك / انسخ, and «اسأل عنها في
+ * المجتمع». «استمع» and «من هنا» join with the audio player (Phase 8), «استمع» as the filled one.
+ */
+@Composable
+private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+    val key = about.ayah.key
+    val text = about.ayah.words.joinToString(" ") { it.text } + "\n" +
+        stringResource(Res.string.reader_share_ref, about.surahName, format.digits(key.ayah))
+    AyahSheet(
+        title = stringResource(Res.string.reader_sheet_title, about.surahName, format.digits(key.ayah)),
+        actions = listOf(
+            AyahAction(
+                icon = if (saved) AppIcon.Saved else AppIcon.Save,
+                label = stringResource(if (saved) Res.string.reader_saved else Res.string.reader_save),
+                onClick = { onIntent(MushafIntent.ToggleSave) },
+            ),
+            AyahAction(AppIcon.Share, stringResource(Res.string.reader_share), { onIntent(MushafIntent.Share(text)) }),
+            AyahAction(AppIcon.Copy, stringResource(Res.string.reader_copy), { onIntent(MushafIntent.Copy(text)) }),
+        ),
+        ask = AyahAction(AppIcon.Ask, stringResource(Res.string.reader_ask), { onIntent(MushafIntent.Ask) }),
+        doors = doorsLine(about.doors, format),
+    )
+}
+
+/** «في باب: الصبر»، «في بابين: الصبر ، الشكر»، «في أبواب: …»; nothing when it is in none. */
+@Composable
+private fun doorsLine(doors: List<String>, format: AppFormatter): String? = when (doors.size) {
+    0 -> null
+    1 -> stringResource(Res.string.reader_doors_one, doors.single())
+    2 -> stringResource(Res.string.reader_doors_two, format.parts(doors))
+    else -> stringResource(Res.string.reader_doors_more, format.parts(doors))
+}
+
+/** The confirmation after an action, for four seconds (design v8 §6 Toast). */
+@Composable
+private fun Notice(notice: Notice?, onIntent: (MushafIntent) -> Unit, modifier: Modifier) {
+    if (notice == null) return
+    LaunchedEffect(notice) {
+        delay(NOTICE_MS)
+        onIntent(MushafIntent.NoticeShown)
+    }
+    val text = when (notice) {
+        Notice.Saved -> stringResource(Res.string.reader_notice_saved)
+        Notice.Removed -> stringResource(Res.string.reader_notice_removed)
+        Notice.Copied -> stringResource(Res.string.reader_notice_copied)
+    }
+    Box(modifier.padding(Layout.screenPadding)) {
+        Toast(text, icon = if (notice == Notice.Saved) AppIcon.Saved else AppIcon.Done)
+    }
+}
+
+private const val NOTICE_MS = 4_000L
 
 /** «الجزء ٢٩ ، الحزب ٥٧ ، الربع ١». */
 @Composable

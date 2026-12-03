@@ -14,6 +14,7 @@ import app.qurancommunity.core.designsystem.component.AyahAction
 import app.qurancommunity.core.designsystem.component.AyahSheet
 import app.qurancommunity.core.designsystem.component.NoteBox
 import app.qurancommunity.core.designsystem.component.RuleBox
+import app.qurancommunity.core.designsystem.component.SheetSurface
 import app.qurancommunity.core.designsystem.component.SurahBand
 import app.qurancommunity.core.designsystem.component.VerseCard
 import app.qurancommunity.core.designsystem.component.VerseChip
@@ -82,15 +83,17 @@ private fun VerseBitsSheet() = Column(
 }
 
 @Composable
-private fun AyahSheetSample() = AyahSheet(
-    title = "الفاتحة ، الآية ٢",
-    doors = "في بابين: الحمد ، الربوبية",
-    actions = listOf(
-        AyahAction(AppIcon.Play, "استمع", noop),
-        AyahAction(AppIcon.PlayFromHere, "من هنا", noop),
-        AyahAction(AppIcon.Save, "احفظ", noop),
-        AyahAction(AppIcon.Share, "شارك", noop),
-        AyahAction(AppIcon.Copy, "انسخ", noop),
-    ),
-    ask = AyahAction(AppIcon.Ask, "اسأل عنها في المجتمع", noop),
-)
+private fun AyahSheetSample() = SheetSurface {
+    AyahSheet(
+        title = "الفاتحة ، الآية ٢",
+        doors = "في بابين: الحمد ، الربوبية",
+        actions = listOf(
+            AyahAction(AppIcon.Play, "استمع", noop, primary = true),
+            AyahAction(AppIcon.PlayFromHere, "من هنا", noop),
+            AyahAction(AppIcon.Save, "احفظ", noop),
+            AyahAction(AppIcon.Share, "شارك", noop),
+            AyahAction(AppIcon.Copy, "انسخ", noop),
+        ),
+        ask = AyahAction(AppIcon.Ask, "اسأل عنها في المجتمع", noop),
+    )
+}
