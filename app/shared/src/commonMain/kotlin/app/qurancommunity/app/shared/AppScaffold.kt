@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import app.qurancommunity.core.designsystem.component.TabBar
 import app.qurancommunity.core.designsystem.component.TabItem
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.tokens.Layout
+import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.navigation.LocalScrollToTop
 import app.qurancommunity.core.navigation.Navigator
 import app.qurancommunity.core.navigation.Tab
@@ -55,6 +57,7 @@ import app.qurancommunity.feature.home.homeEntries
 import app.qurancommunity.feature.mushaf.mushafEntries
 import app.qurancommunity.feature.quranhub.quranHubEntries
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * The app's shell (design v8, ADR 0018): four tabs, each with its own back stack that survives process death, and
@@ -71,6 +74,11 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     }
     val current = rememberSaveable(saver = TabSaver) { mutableStateOf(Tab.Dhikr) }
     val navigator = remember(stacks, current) { TabNavigator(stacks, current) }
+
+    // The exact Mushaf page fonts start downloading on Wi-Fi from the first launch (ADR 0013); the platform scheduler
+    // carries on in the background. (With onboarding this moves to its end.)
+    val fonts = koinInject<MushafFonts>()
+    LaunchedEffect(fonts) { fonts.begin() }
 
     val entriesByTab = Tab.entries.associateWith { tab ->
         key(tab) {

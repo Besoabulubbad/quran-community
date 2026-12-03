@@ -35,6 +35,7 @@ kotlin {
             implementation(project(":feature:mushaf"))
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.
             api(libs.koin.core)
+            implementation(libs.koin.compose) // the shell starts the Mushaf font download (koinInject)
             implementation(libs.navigation3.runtime)
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
@@ -42,6 +43,7 @@ kotlin {
         }
         androidMain.dependencies {
             api(libs.androidx.work.runtime) // WorkManagerSetup returns WorkManager's Configuration
+            implementation(libs.kotlinx.coroutines.core)
         }
         named("androidHostTest").dependencies {
             implementation(libs.koin.test)

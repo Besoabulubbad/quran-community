@@ -4,6 +4,9 @@ import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.data.CollectionsRepository
 import app.qurancommunity.core.data.ReadingRepository
 import app.qurancommunity.core.domain.AyahActions
+import app.qurancommunity.core.domain.FontsProgress
+import app.qurancommunity.core.domain.MobileData
+import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.ReadMushaf
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
@@ -15,6 +18,7 @@ import app.qurancommunity.core.model.HizbPosition
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.MushafPosition
+import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.QuranWord
 import app.qurancommunity.core.model.RevelationPlace
 import app.qurancommunity.core.model.RootUsage
@@ -26,6 +30,7 @@ import app.qurancommunity.core.model.WordMorphology
 import app.qurancommunity.core.model.WordRange
 import app.qurancommunity.core.model.WordStudy
 import app.qurancommunity.core.navigation.MushafKey
+import app.qurancommunity.core.platform.NetworkInfo
 import app.qurancommunity.core.quran.QuranReader
 import app.qurancommunity.core.quran.QuranStudy
 import app.qurancommunity.core.testing.runAppTest
@@ -96,8 +101,69 @@ class MushafViewModelTest {
         override suspend fun setNote(collectionId: String, key: AyahKey, note: String?) = Unit
     }
 
-    private fun model(key: MushafKey, reading: Reading, collections: Collections = Collections()) =
-        MushafViewModel(key, ReadMushaf(quran, reading), AyahActions(quran, study, collections))
+    /** Page fonts: every page is on the fallback until [saved] says otherwise. */
+    private class Fonts(var answer: MobileData = MobileData.NotAsked) : MushafFonts {
+        val saved = MutableStateFlow<Set<Int>>(emptySet())
+        val answers = mutableListOf<Boolean>()
+        override fun font(page: Int): Flow<PageFont> =
+            saved.map { if (page in it) PageFont.Exact(page, bytes = byteArrayOf()) else PageFont.Fallback }
+        override val progress: Flow<FontsProgress> = flowOf(FontsProgress(present = 0, running = true))
+        override suspend fun mobileData(): MobileData = answer
+        override suspend fun begin() = Unit
+        override suspend fun answer(allow: Boolean) {
+            answers += allow
+            answer = if (allow) MobileData.Allowed else MobileData.WifiOnly
+        }
+    }
+
+    private class Network(private val metered: Boolean) : NetworkInfo {
+        override fun metered(): Boolean = metered
+    }
+
+    private fun model(
+        key: MushafKey,
+        reading: Reading,
+        collections: Collections = Collections(),
+        fonts: MushafFonts = Fonts(),
+        metered: Boolean = false,
+    ) = MushafViewModel(
+        key,
+        ReadMushaf(quran, reading),
+        AyahActions(quran, study, collections),
+        fonts,
+        Network(metered),
+    )
+
+    @Test
+    fun a_page_is_drawn_in_its_exact_font_the_moment_it_is_saved() = runAppTest {
+        val fonts = Fonts()
+        val model = model(MushafKey(page = 40), Reading(), fonts = fonts)
+        testScheduler.advanceUntilIdle()
+        assertEquals(PageFont.Fallback, model.state.value.fonts[40])
+        fonts.saved.value = setOf(40)
+        testScheduler.advanceUntilIdle()
+        assertIs<PageFont.Exact>(model.state.value.fonts[40])
+    }
+
+    @Test
+    fun on_mobile_data_the_reader_is_asked_once_and_on_wifi_never() = runAppTest {
+        val onWifi = model(MushafKey(page = 40), Reading(), metered = false)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, onWifi.state.value.askMobileData)
+
+        val fonts = Fonts()
+        val metered = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, metered.state.value.askMobileData)
+        metered.onIntent(MushafIntent.AnswerMobileData(allow = false))
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, metered.state.value.askMobileData)
+        assertEquals(listOf(false), fonts.answers)
+
+        val again = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, again.state.value.askMobileData, "answered once, never asked again")
+    }
 
     @Test
     fun tapping_a_word_selects_its_ayah_and_the_sheet_saves_and_removes_it() = runAppTest {

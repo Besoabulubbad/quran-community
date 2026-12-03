@@ -19,6 +19,14 @@ interface MotionSettings {
 }
 
 /**
+ * Whether the connection in use is metered (mobile data), so the reader is asked about downloading the Mushaf's fonts
+ * on it only when that is the case (ADR 0013). iOS answers false until it is distributed (ADR 0010).
+ */
+interface NetworkInfo {
+    fun metered(): Boolean
+}
+
+/**
  * The platform adapters, for Koin. Haptics and opening links are not here: Compose's `LocalHapticFeedback` and
  * `LocalUriHandler` already work on both platforms (a TikTok link opens the app when installed, else the browser).
  */

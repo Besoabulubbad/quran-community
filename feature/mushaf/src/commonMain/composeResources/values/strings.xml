@@ -35,6 +35,12 @@
     <string name="reader_notice_saved">حُفظت في المحفوظات</string>
     <string name="reader_notice_removed">أُزيلت من المحفوظات</string>
     <string name="reader_notice_copied">نُسخت الآية</string>
+    <!-- The exact page fonts (ADR 0013). Copy per design/COPY.md, pending the designer (design-requests §3). -->
+    <string name="reader_fonts_progress">يُنزَّل خط المصحف الدقيق ، %1$s من %2$s</string>
+    <string name="reader_fonts_title">نزّل خط المصحف الدقيق</string>
+    <string name="reader_fonts_body">يُعرض كل صفحة بخطها كما في المصحف المطبوع. الحجم نحو %1$s م.ب، يُنزَّل مرة واحدة ويبقى على جهازك.</string>
+    <string name="reader_fonts_now">نزّل الآن</string>
+    <string name="reader_fonts_wifi">على Wi-Fi فقط</string>
     <string name="reader_error">تعذّر فتح الصفحة.</string>
     <string name="reader_retry">حاول مجددًا</string>
 </resources>

@@ -8,15 +8,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.component.AyahAction
 import app.qurancommunity.core.designsystem.component.AyahSheet
+import app.qurancommunity.core.designsystem.component.Button
+import app.qurancommunity.core.designsystem.component.ButtonKind
 import app.qurancommunity.core.designsystem.component.EmptyState
 import app.qurancommunity.core.designsystem.component.ModalSheet
 import app.qurancommunity.core.designsystem.component.PageBar
@@ -26,16 +30,20 @@ import app.qurancommunity.core.designsystem.component.ReaderTopBar
 import app.qurancommunity.core.designsystem.component.ReaderTopBarLabels
 import app.qurancommunity.core.designsystem.component.Toast
 import app.qurancommunity.core.designsystem.icon.AppIcon
+import app.qurancommunity.core.designsystem.rememberMushafFontFamily
 import app.qurancommunity.core.designsystem.tokens.Layout
 import app.qurancommunity.core.designsystem.tokens.Space
 import app.qurancommunity.core.domain.AyahAbout
+import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.localization.AppFormatter
 import app.qurancommunity.core.localization.LocalAppLanguage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
+import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.RevelationPlace
+import app.qurancommunity.core.model.drawnWith
 import app.qurancommunity.core.ui.Plural
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.pluralString
@@ -53,6 +61,11 @@ import app.qurancommunity.feature.mushaf.resources.reader_doors_more
 import app.qurancommunity.feature.mushaf.resources.reader_doors_one
 import app.qurancommunity.feature.mushaf.resources.reader_doors_two
 import app.qurancommunity.feature.mushaf.resources.reader_error
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_body
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_now
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_progress
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_title
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_wifi
 import app.qurancommunity.feature.mushaf.resources.reader_hizb
 import app.qurancommunity.feature.mushaf.resources.reader_index
 import app.qurancommunity.feature.mushaf.resources.reader_juz
@@ -101,6 +114,13 @@ fun MushafScreen(
         ) {
             state.about?.let { about -> Sheet(about, state.saved, format, onIntent) }
         }
+        ModalSheet(
+            visible = state.askMobileData,
+            onDismiss = { onIntent(MushafIntent.AnswerMobileData(allow = false)) },
+            reducedMotion = reducedMotion,
+        ) {
+            MobileDataQuestion(format, onIntent)
+        }
         // Over the sheet, so the confirmation is seen while the sheet is open.
         Notice(state.notice, onIntent, Modifier.align(Alignment.TopCenter))
     }
@@ -131,6 +151,7 @@ private fun Reader(state: MushafUiState, format: AppFormatter, onIntent: (Mushaf
                 page = stringResource(Res.string.reader_page, format.digits(state.current ?: opening)),
                 of = stringResource(Res.string.reader_of, format.digits(MushafPage.COUNT)),
             )
+            FontsLine(state, format)
         } else if (state.failed) {
             Failed(state.current ?: 1, onIntent)
         }
@@ -155,10 +176,13 @@ private fun Pages(
     }
     HorizontalPager(state = pager, modifier = modifier.fillMaxWidth(), beyondViewportPageCount = 1) { index ->
         val number = index + 1
+        val font = state.fonts[number] ?: PageFont.Fallback
+        val family = rememberMushafFontFamily(font)
         Box(Modifier.fillMaxSize().padding(horizontal = Layout.screenPadding, vertical = Space.s8)) {
             when (val page = state.pages[number]) {
                 is ScreenState.Content -> PrintedPage(
-                    lines = lines(page.data, state.highlight, state.selected, format),
+                    lines = lines(page.data, state.highlight, state.selected, font, format),
+                    pageFont = family,
                     onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
                 )
                 is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
@@ -170,7 +194,13 @@ private fun Pages(
 
 /** The page's lines for the printed page: the surah bands, the basmala, and the words (the arrival verse lit). */
 @Composable
-private fun lines(page: ReaderPage, highlight: AyahKey?, selected: AyahKey?, format: AppFormatter): List<PrintedLine> =
+private fun lines(
+    page: ReaderPage,
+    highlight: AyahKey?,
+    selected: AyahKey?,
+    font: PageFont,
+    format: AppFormatter,
+): List<PrintedLine> =
     page.page.lines.map { line ->
         when (line) {
             is MushafLine.SurahTitle -> {
@@ -192,7 +222,7 @@ private fun lines(page: ReaderPage, highlight: AyahKey?, selected: AyahKey?, for
             }
             is MushafLine.Basmala -> PrintedLine.Basmala(page.basmala)
             is MushafLine.Words -> PrintedLine.Words(
-                words = line.words.map { it.text },
+                words = line.words.map { it.drawnWith(font) },
                 centered = line.centered,
                 highlighted = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == highlight },
                 selected = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == selected },
@@ -253,6 +283,50 @@ private fun Notice(notice: Notice?, onIntent: (MushafIntent) -> Unit, modifier: 
 }
 
 private const val NOTICE_MS = 4_000L
+
+/** While the current page waits for its exact font and the download runs: «يُنزَّل خط المصحف الدقيق ، ١٢٠ من ٦٠٤». */
+@Composable
+private fun FontsLine(state: MushafUiState, format: AppFormatter) {
+    val progress = state.fontsProgress ?: return
+    val current = state.current ?: return
+    if (!progress.running || state.fonts[current] is PageFont.Exact) return
+    BasicText(
+        stringResource(
+            Res.string.reader_fonts_progress,
+            format.digits(progress.present),
+            format.digits(progress.total),
+        ),
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+        modifier = Modifier.fillMaxWidth().padding(bottom = Space.s4),
+    )
+}
+
+/** The one-time question on mobile data (ADR 0013): the size, then «نزّل الآن» or «على Wi-Fi فقط». */
+@Composable
+private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+    val megabytes = MushafFonts.TOTAL_BYTES / BYTES_PER_MEGABYTE
+    BasicText(
+        stringResource(Res.string.reader_fonts_title),
+        style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
+    )
+    BasicText(
+        stringResource(Res.string.reader_fonts_body, format.digits(megabytes)),
+        style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted),
+    )
+    Button(
+        stringResource(Res.string.reader_fonts_now),
+        { onIntent(MushafIntent.AnswerMobileData(allow = true)) },
+        Modifier.fillMaxWidth(),
+    )
+    Button(
+        stringResource(Res.string.reader_fonts_wifi),
+        { onIntent(MushafIntent.AnswerMobileData(allow = false)) },
+        Modifier.fillMaxWidth(),
+        kind = ButtonKind.Text,
+    )
+}
+
+private const val BYTES_PER_MEGABYTE = 1024L * 1024
 
 /** «الجزء ٢٩ ، الحزب ٥٧ ، الربع ١». */
 @Composable

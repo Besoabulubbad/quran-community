@@ -3,6 +3,8 @@ package app.qurancommunity.feature.mushaf
 import androidx.lifecycle.viewModelScope
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.domain.AyahActions
+import app.qurancommunity.core.domain.MobileData
+import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.ReadMushaf
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafLine
@@ -12,6 +14,7 @@ import app.qurancommunity.core.navigation.ComposeKey
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.navigation.MushafSearchKey
 import app.qurancommunity.core.navigation.QuranHubKey
+import app.qurancommunity.core.platform.NetworkInfo
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
@@ -25,12 +28,17 @@ class MushafViewModel(
     private val key: MushafKey,
     private val reader: ReadMushaf,
     private val actions: AyahActions,
+    private val mushafFonts: MushafFonts,
+    private val network: NetworkInfo,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private var savedJob: Job? = null
+    private val fontJobs = mutableMapOf<Int, Job>()
 
     init {
         open()
+        viewModelScope.launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
+        viewModelScope.launch { askAboutMobileData() }
     }
 
     override fun handle(intent: MushafIntent) = when (intent) {
@@ -49,6 +57,26 @@ class MushafViewModel(
         }
         MushafIntent.Ask -> ask()
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
+        is MushafIntent.AnswerMobileData -> {
+            setState { copy(askMobileData = false) }
+            viewModelScope.launch { mushafFonts.answer(intent.allow) }
+            Unit
+        }
+    }
+
+    /** On mobile data, with the question never answered, ask once (ADR 0013); on Wi-Fi the download just runs. */
+    private suspend fun askAboutMobileData() {
+        if (network.metered() && mushafFonts.mobileData() == MobileData.NotAsked) {
+            setState { copy(askMobileData = true) }
+        }
+    }
+
+    /** Each loaded page follows its font: the fallback, then the exact font the moment it is on the device. */
+    private fun followFont(page: Int) {
+        if (fontJobs.containsKey(page)) return
+        fontJobs[page] = viewModelScope.launch {
+            mushafFonts.font(page).collect { font -> setState { copy(fonts = fonts + (page to font)) } }
+        }
     }
 
     /** The tapped word's whole ayah is selected; the sheet opens with what it says about it. */
@@ -125,6 +153,7 @@ class MushafViewModel(
                 is AppResult.Failure -> ScreenState.fromError(result.error)
             }
             setState { copy(pages = pages + (page to state)) }
+            if (state is ScreenState.Content) followFont(page)
         }
     }
 

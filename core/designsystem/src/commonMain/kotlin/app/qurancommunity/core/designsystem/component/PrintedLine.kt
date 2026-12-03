@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -65,9 +66,13 @@ fun PrintedPage(
     lines: List<PrintedLine>,
     modifier: Modifier = Modifier,
     spoken: String? = null,
+    pageFont: FontFamily? = null,
     onWordTap: ((line: Int, word: Int) -> Unit)? = null,
 ) {
-    val base = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
+    val quran = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
+    // The page's own font draws its words (glyph codes); the basmala and the bands stay in the bundled fonts, since a
+    // page font holds only that page's word glyphs (ADR 0013).
+    val base = if (pageFont != null) quran.copy(fontFamily = pageFont) else quran
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -81,7 +86,7 @@ fun PrintedPage(
                     when (line) {
                         is PrintedLine.Words -> line.words.sumOf { measurer.measure(it, base).size.width } +
                             gap * (line.words.size - 1)
-                        is PrintedLine.Basmala -> line.words.sumOf { measurer.measure(it, base).size.width } +
+                        is PrintedLine.Basmala -> line.words.sumOf { measurer.measure(it, quran).size.width } +
                             gap * (line.words.size - 1)
                         is PrintedLine.Band -> 0
                     }.toFloat()
@@ -97,7 +102,11 @@ fun PrintedPage(
                             val tap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } }
                             WordsLine(line, style, tap)
                         }
-                        is PrintedLine.Basmala -> WordsLine(PrintedLine.Words(line.words, centered = true), style, null)
+                        is PrintedLine.Basmala -> WordsLine(
+                            PrintedLine.Words(line.words, centered = true),
+                            style.copy(fontFamily = quran.fontFamily),
+                            null,
+                        )
                         is PrintedLine.Band -> BandLine(line)
                     }
                 }
