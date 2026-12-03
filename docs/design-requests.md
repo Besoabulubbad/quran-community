@@ -92,3 +92,7 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 17. **Checkbox (B8 picker).** The design draws none. The code uses an `iconM` square with `space.4` corners: a 2 dp `lineStrong` border when off, and `accent` with a white check when on (the Switch's colours), inside a 48 dp target.
 18. **The search field's options icon** is set apart by a short `line` hairline, as C1 and C4 draw it.
 19. **The index row's number** sits in a `surfaceSunk` circle at least `avatar` (32) wide that grows with the text (C1).
+20. **DayPicker on a narrow phone.** Seven 48 dp targets need 336 dp; a 320 dp phone has 288. The days wrap to a second line there rather than shrink below 48. On a normal phone they stay in one row.
+21. **A multi-line FormField** is at least 72 high, as §6 says; no token holds 72, so the code adds `button` (44) and `chip` (32) less `space.4`.
+22. **A disabled button** («السابقة» on the first station, A6) is `surface` with a `lineStrong` border and `textFaint` text, and says «معطّل» to screen readers. §6 asks to avoid disabled states; this is the one the design draws.
+23. **The danger button** («ارفض», H2) is the secondary button with `danger` text.

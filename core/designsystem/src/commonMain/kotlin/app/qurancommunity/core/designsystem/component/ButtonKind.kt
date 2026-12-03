@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import app.qurancommunity.core.designsystem.AppTheme
@@ -25,13 +27,16 @@ import app.qurancommunity.core.designsystem.tokens.Radius
 import app.qurancommunity.core.designsystem.tokens.Size
 import app.qurancommunity.core.designsystem.tokens.Space
 
-/** The three button kinds of design v8 §6. One [Primary] per screen. */
+/** The button kinds of design v8 §6. One [Primary] per screen. */
 enum class ButtonKind {
     /** `inverse` fill, `onInverse` text. */
     Primary,
 
     /** `surface` fill, `lineStrong` border. */
     Secondary,
+
+    /** A secondary button with `danger` text: «ارفض» in the review queue (H2). */
+    Danger,
 
     /** `accent` text, no fill. */
     Text,
@@ -48,19 +53,23 @@ fun Button(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Primary,
     icon: AppIcon? = null,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(Radius.pill)
     val colors = AppTheme.colors
-    val (fill, content) = when (kind) {
-        ButtonKind.Primary -> colors.inverse to colors.onInverse
-        ButtonKind.Secondary -> colors.surface to colors.text
-        ButtonKind.Text -> Color.Transparent to colors.accent
+    val (fill, content) = when {
+        !enabled -> colors.surface to colors.textFaint
+        kind == ButtonKind.Primary -> colors.inverse to colors.onInverse
+        kind == ButtonKind.Secondary -> colors.surface to colors.text
+        kind == ButtonKind.Danger -> colors.surface to colors.danger
+        else -> Color.Transparent to colors.accent
     }
-    val border = if (kind == ButtonKind.Secondary) {
+    val border = if (!enabled || kind == ButtonKind.Secondary || kind == ButtonKind.Danger) {
         Modifier.border(Border.hairline, colors.lineStrong, shape)
     } else {
         Modifier
     }
+    val click = if (enabled) Modifier.tappable(shape, Role.Button, onClick) else Modifier.semantics { disabled() }
     // Like TouchTarget, but the pill takes the caller's minimum width, so `Modifier.fillMaxWidth()` makes a full-width
     // button; the pill keeps its own height (`button`) inside the 48 dp target.
     Layout(
@@ -71,7 +80,7 @@ fun Button(
                     .heightIn(min = Size.button)
                     .background(fill, shape)
                     .then(border)
-                    .tappable(shape, Role.Button, onClick)
+                    .then(click)
                     .padding(horizontal = Space.s16),
                 horizontalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
