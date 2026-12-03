@@ -45,8 +45,8 @@ private val index = QuranIndex(
 private val fatiha2 = Ayah(
     key = AyahKey(1, 2),
     page = 1,
-    words = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ").mapIndexed { i, text ->
-        QuranWord(i, AyahKey(1, 2), i + 1, "", text, isAyahEnd = false)
+    words = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ", "۝٢").mapIndexed { i, text ->
+        QuranWord(i, AyahKey(1, 2), i + 1, "", text, isAyahEnd = i == 4)
     },
     tanzilText = "",
 )
@@ -65,7 +65,7 @@ private val oneWord = SearchUiState(
     answer = answer(SearchLevel.AsWritten, mapOf(SearchLevel.AsWritten to 1, SearchLevel.AllWords to 23), places = 1),
     level = SearchLevel.AsWritten,
     hits = listOf(hit),
-    shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0))),
+    shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0), juz = 1)),
     typing = true,
 )
 
@@ -76,7 +76,7 @@ private val widened = oneWord.copy(
         mapOf(SearchLevel.AsWritten to 0, SearchLevel.AllWords to 6, SearchLevel.AllForms to 42),
     ),
     level = SearchLevel.AllForms,
-    shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0, 2))),
+    shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0, 2), juz = 1)),
     hits = List(42) { hit },
     typing = false,
 )

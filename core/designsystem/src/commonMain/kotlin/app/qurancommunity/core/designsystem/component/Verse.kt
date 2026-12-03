@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,7 +65,7 @@ data class VersePlay(val label: String, val onClick: () -> Unit)
  */
 @Composable
 fun VerseCard(
-    ref: String,
+    ref: String?,
     words: List<String>,
     modifier: Modifier = Modifier,
     highlighted: Set<Int> = emptySet(),
@@ -75,12 +76,14 @@ fun VerseCard(
     overline: String? = null,
     link: VerseLink? = null,
     check: VerseCheck? = null,
+    details: String? = null,
     footer: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) = VerseCard(
     ref = ref,
     ayahs = listOf(VerseAyah(words, marker, highlighted)),
     modifier = modifier,
+    details = details,
     size = size,
     play = play,
     draggable = draggable,
@@ -91,7 +94,10 @@ fun VerseCard(
     onClick = onClick,
 )
 
-/** One ayah in a [VerseCard]: its [words], its end [marker] («﴿٢١﴾»), and the words at [highlighted] (0-based). */
+/**
+ * One ayah in a [VerseCard]: its [words], its end [marker] (the Mushaf's own «۝٢١» from the text, drawn in the Quran
+ * font as on the printed page), and the words at [highlighted] (0-based).
+ */
 data class VerseAyah(val words: List<String>, val marker: String?, val highlighted: Set<Int> = emptySet())
 
 /**
@@ -100,9 +106,10 @@ data class VerseAyah(val words: List<String>, val marker: String?, val highlight
  */
 @Composable
 fun VerseCard(
-    ref: String,
+    ref: String?,
     ayahs: List<VerseAyah>,
     modifier: Modifier = Modifier,
+    details: String? = null,
     size: VerseSize = VerseSize.Card,
     play: VersePlay? = null,
     draggable: Boolean = false,
@@ -120,22 +127,8 @@ fun VerseCard(
         VerseSize.Hero -> AppTheme.text.quranHero
         VerseSize.Attached -> AppTheme.text.quranAttach
     }
-    val accent = colors.accent
-    val markerStyle = AppTheme.text.verseNumber.toSpanStyle().copy(color = colors.textMuted)
-    val verse = buildAnnotatedString {
-        ayahs.forEachIndexed { index, ayah ->
-            if (index > 0) append(' ')
-            ayah.words.forEachIndexed { i, word ->
-                if (i > 0) append(' ')
-                if (i in ayah.highlighted) withStyle(SpanStyle(color = accent)) { append(word) } else append(word)
-            }
-            if (ayah.marker != null) {
-                append(' ')
-                withStyle(markerStyle) { append(ayah.marker) }
-            }
-        }
-    }
-    val spoken = "$ref، ${ayahs.joinToString(" ") { it.words.joinToString(" ") }}"
+    val verse = verseText(ayahs, colors.accent)
+    val spoken = listOfNotNull(ref, details, ayahs.joinToString(" ") { it.words.joinToString(" ") }).joinToString("، ")
     val click = if (onClick != null) Modifier.tappable(shape, Role.Button, onClick) else Modifier
     val ground = if (attached) {
         Modifier.background(colors.surfaceSunk, shape)
@@ -153,6 +146,7 @@ fun VerseCard(
     ) {
         VerseHeader(ref, overline, play, draggable, link, check)
         QuranText(verse, style.copy(color = colors.text))
+        if (details != null) BasicText(details, style = AppTheme.text.meta.copy(color = colors.textMuted))
         if (footer != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { footer() }
     }
 }
@@ -168,21 +162,44 @@ internal fun QuranText(text: AnnotatedString, style: TextStyle, modifier: Modifi
     }
 }
 
+/** The ayahs in order, each word highlighted or not, each ayah closed by its own mark. */
+private fun verseText(ayahs: List<VerseAyah>, accent: Color) = buildAnnotatedString {
+    ayahs.forEachIndexed { index, ayah ->
+        if (index > 0) append(WORD_SPACE)
+        ayah.words.forEachIndexed { i, word ->
+            if (i > 0) append(WORD_SPACE)
+            if (i in ayah.highlighted) withStyle(SpanStyle(color = accent)) { append(word) } else append(word)
+        }
+        if (ayah.marker != null) {
+            append(WORD_SPACE)
+            append(ayah.marker)
+        }
+    }
+}
+
+/**
+ * The space between the words of a verse. The Quran font's own space is drawn for a justified page and is very narrow
+ * in running text, so the words would seem to touch; an en space keeps them apart as in a printed line.
+ */
+private const val WORD_SPACE = "\u2002"
+
 /** The line above a verse: the overline (تذكرة) and the ref, or the ref alone; then play and the drag handle. */
 @Composable
 private fun VerseHeader(
-    ref: String,
+    ref: String?,
     overline: String?,
     play: VersePlay?,
     draggable: Boolean,
     link: VerseLink?,
     check: VerseCheck?,
 ) {
+    val empty = ref == null && overline == null && play == null && link == null && check == null
+    if (empty && !draggable) return
     val colors = AppTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         val metaStyle = AppTheme.text.meta.copy(color = colors.textMuted)
         if (overline != null) BasicText(overline, style = metaStyle, modifier = Modifier.weight(1f))
-        BasicText(ref, style = metaStyle, modifier = if (overline == null) Modifier.weight(1f) else Modifier)
+        BasicText(ref.orEmpty(), style = metaStyle, modifier = if (overline == null) Modifier.weight(1f) else Modifier)
         if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accent, size = Size.iconS)
         if (draggable) Icon(AppIcon.Reorder, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
         if (link != null) {

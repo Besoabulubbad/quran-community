@@ -42,7 +42,7 @@ internal val verseSnapshots = listOf(
 @Composable
 private fun VerseInLtrSheet() = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Column(Modifier.padding(Layout.screenPadding), verticalArrangement = Arrangement.spacedBy(Space.s16)) {
-        VerseCard(ref = "الفاتحة ٢", words = fatiha2, highlighted = setOf(2, 3), marker = "﴿٢﴾")
+        VerseCard(ref = "الفاتحة ٢", words = fatiha2, highlighted = setOf(2, 3), marker = "۝٢")
         SurahBand("الفاتحة", "مكية ، ٧ آيات", basmala = fatiha2)
     }
 }
@@ -59,11 +59,11 @@ private fun VerseCardsSheet() = Column(
         ref = "الفاتحة ٢",
         words = fatiha2,
         highlighted = setOf(2, 3),
-        marker = "﴿٢﴾",
+        marker = "۝٢",
         play = VersePlay("استمع", noop),
         onClick = noop,
     )
-    VerseCard(ref = "الفاتحة ٢", words = fatiha2, marker = "﴿٢﴾", size = VerseSize.Hero)
+    VerseCard(ref = "الفاتحة ٢", words = fatiha2, marker = "۝٢", size = VerseSize.Hero)
     VerseCard(ref = "الفاتحة ٢", words = fatiha2, size = VerseSize.Attached, draggable = true)
 }
 

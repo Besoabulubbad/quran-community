@@ -102,3 +102,9 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 27. **The SmartLine at steps 3 and 4** says what it did without the examples in brackets («…بكل صيغها.»): the engine does not yet report which forms or roots matched. The chips carry the counts.
 28. **Play on index rows and results** joins with the audio player (Phase 8). Until then the rows end with the chevron, so there is no button that does nothing.
 29. **The link to the next step** reads «وسّع البحث» from step 1 to step 2 (the same words with their attached letters), «ابحث بكل الصيغ» to step 3 and «ابحث بالجذر» to step 4.
+30. **Owner, 2026-12-03:**
+    - **الذكر** starts at the search field: no title or day line. تذكرة is hidden for now and comes back later; its picking (`PickTadhkira`) stays built and tested.
+    - **Search results** carry no ref at the top. Under the verse is one line: «السورة ١٢ ، يوسف ، الصفحة ٢٣٧ ، الجزء ١٢».
+    - **The ayah's end** is the Mushaf's own mark from the text («۝١٨»), drawn in the Quran font as on the printed page, not «﴿١٨﴾» in the interface font.
+    - **Opening search** focuses the field with the keyboard up.
+31. **Word spacing in verses outside the Mushaf.** The Quran font's own space is drawn for a justified page and is very narrow in running text, so the words seemed to touch. Verse cards separate words with an en space.

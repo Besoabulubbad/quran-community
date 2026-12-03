@@ -4,16 +4,6 @@
     <string name="home_app_name">مجتمع القرآن</string>
     <string name="home_settings">الإعدادات</string>
 
-    <string name="home_title">الذكر</string>
-    <!-- «الأربعاء ، الليلة ٢٣ من الشهر»: the weekday, then the lunar night where the place is known -->
-    <string name="home_night">الليلة %1$s من الشهر</string>
-    <string name="home_day_1">الاثنين</string>
-    <string name="home_day_2">الثلاثاء</string>
-    <string name="home_day_3">الأربعاء</string>
-    <string name="home_day_4">الخميس</string>
-    <string name="home_day_5">الجمعة</string>
-    <string name="home_day_6">السبت</string>
-    <string name="home_day_7">الأحد</string>
 
     <string name="home_search">ابحث في القرآن</string>
 
@@ -57,7 +47,6 @@
     <string name="home_tilawa_continue">أكمل من الصفحة %1$s</string>
     <string name="home_tilawa_next">الحزب التالي</string>
 
-    <string name="home_tadhkira">تذكرة</string>
 
     <!-- The sections -->
     <string name="home_section_study">ادرس</string>

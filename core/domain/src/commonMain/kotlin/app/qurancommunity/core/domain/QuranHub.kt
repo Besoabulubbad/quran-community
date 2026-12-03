@@ -45,8 +45,11 @@ class GetQuranIndex(private val quran: QuranReader, private val content: Content
     }
 }
 
-/** A result ready to draw: the ayah, its surah's name, and the Mushaf words to highlight (0-based). */
-data class FoundAyah(val ayah: Ayah, val surahName: String, val highlighted: Set<Int>)
+/**
+ * A result ready to draw: the ayah (with its page), its surah's name, its [juz], and the Mushaf words to highlight
+ * (0-based).
+ */
+data class FoundAyah(val ayah: Ayah, val surahName: String, val highlighted: Set<Int>, val juz: Int)
 
 /** The ladder's steps (docs/specs/search-rules.md §5), in order from the narrowest. */
 enum class SearchLevel { AsWritten, AllWords, AllForms, Root, NearSpelling }
@@ -155,7 +158,8 @@ class SearchQuranText(
                 val highlighted = hit.ranges.flatMap { range ->
                     MushafAlignment.mushafPositions(range, contentWords).map { it - 1 }
                 }.toSet()
-                FoundAyah(ayah, names.getValue(hit.key.surah), highlighted)
+                val juz = quran.position(hit.key).orReturn { return it }.juz
+                FoundAyah(ayah, names.getValue(hit.key.surah), highlighted, juz)
             },
         )
     }
