@@ -1,0 +1,135 @@
+package app.qurancommunity.app.shared
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import app.qurancommunity.app.shared.resources.Res
+import app.qurancommunity.app.shared.resources.shell_soon_action
+import app.qurancommunity.app.shared.resources.shell_soon_body
+import app.qurancommunity.app.shared.resources.shell_soon_title
+import app.qurancommunity.app.shared.resources.tab_community
+import app.qurancommunity.app.shared.resources.tab_dhikr
+import app.qurancommunity.app.shared.resources.tab_quran
+import app.qurancommunity.app.shared.resources.tab_settings
+import app.qurancommunity.core.designsystem.AppTheme
+import app.qurancommunity.core.designsystem.component.EmptyState
+import app.qurancommunity.core.designsystem.component.TabBar
+import app.qurancommunity.core.designsystem.component.TabItem
+import app.qurancommunity.core.designsystem.icon.AppIcon
+import app.qurancommunity.core.designsystem.tokens.Layout
+import app.qurancommunity.core.navigation.LocalScrollToTop
+import app.qurancommunity.core.navigation.Navigator
+import app.qurancommunity.core.navigation.Tab
+import app.qurancommunity.core.navigation.TabNavigator
+import app.qurancommunity.core.navigation.appSavedStateConfiguration
+import app.qurancommunity.core.navigation.hidesTabBar
+import app.qurancommunity.feature.home.homeEntries
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The app's shell (design v8, ADR 0018): four tabs, each with its own back stack that survives process death, and
+ * the tab bar under them except in full-screen reading, the video player, the verse picker and onboarding.
+ *
+ * Each tab decorates its own entries, so a tab's screens keep their saved state and ViewModels while another tab is
+ * on screen. Away from الذكر, the display also holds الذكر's top entry under the tab, so back at a tab's root returns
+ * to الذكر where it was left (with the system's predictive-back preview).
+ */
+@Composable
+internal fun AppScaffold(modifier: Modifier = Modifier) {
+    val stacks = Tab.entries.associateWith { tab ->
+        key(tab) { rememberNavBackStack(appSavedStateConfiguration, tab.root) }
+    }
+    val current = rememberSaveable(saver = TabSaver) { mutableStateOf(Tab.Dhikr) }
+    val navigator = remember(stacks, current) { TabNavigator(stacks, current) }
+
+    val entriesByTab = Tab.entries.associateWith { tab ->
+        key(tab) {
+            rememberDecoratedNavEntries(
+                backStack = navigator.stack(tab),
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) { appEntries(navigator) },
+            )
+        }
+    }
+    val shown = entriesByTab.getValue(navigator.tab).let { tabEntries ->
+        if (navigator.tab == Tab.Dhikr) tabEntries else listOf(entriesByTab.getValue(Tab.Dhikr).last()) + tabEntries
+    }
+
+    Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+        Box(Modifier.weight(1f)) {
+            CompositionLocalProvider(LocalScrollToTop provides navigator.scrollToTop.intValue) {
+                NavDisplay(entries = shown, onBack = { navigator.back() })
+            }
+        }
+        if (!navigator.top.hidesTabBar) {
+            Box(Modifier.background(AppTheme.colors.surface).navigationBarsPadding()) {
+                TabBar(
+                    items = tabItems(),
+                    selected = navigator.tab.ordinal,
+                    onSelect = { navigator.onTabTapped(Tab.entries[it]) },
+                )
+            }
+        }
+    }
+}
+
+/** The tab bar's items, in [Tab] order (design v8 ICONS.md). */
+@Composable
+private fun tabItems(): List<TabItem> = listOf(
+    TabItem(AppIcon.TabDhikr, stringResource(Res.string.tab_dhikr)),
+    TabItem(AppIcon.TabCommunity, stringResource(Res.string.tab_community)),
+    TabItem(AppIcon.TabQuran, stringResource(Res.string.tab_quran)),
+    TabItem(AppIcon.TabSettings, stringResource(Res.string.tab_settings)),
+)
+
+/** Saves the current tab by name, on every platform. */
+private val TabSaver = Saver<MutableState<Tab>, String>(
+    save = { it.value.name },
+    restore = { mutableStateOf(Tab.valueOf(it)) },
+)
+
+/** Every feature's entries. Each feature PR adds its `<name>Entries(navigator)` here. */
+private fun EntryProviderScope<NavKey>.appEntries(navigator: Navigator) {
+    homeEntries(navigator)
+}
+
+/** A destination whose screen is still being built (Phase 6): says so and offers the way back. */
+private fun comingSoon(key: NavKey, navigator: Navigator): NavEntry<NavKey> = NavEntry(key) {
+    Box(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(Layout.screenPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        EmptyState(
+            title = stringResource(Res.string.shell_soon_title),
+            body = stringResource(Res.string.shell_soon_body),
+            action = stringResource(Res.string.shell_soon_action),
+            onAction = { navigator.back() },
+        )
+    }
+}
