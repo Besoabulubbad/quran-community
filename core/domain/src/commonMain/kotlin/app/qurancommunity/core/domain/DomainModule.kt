@@ -11,4 +11,6 @@ val domainModule: Module = module {
     factoryOf(::GetTilawaToday)
     factory { PickTadhkira(get(), get(), get(), get()) }
     factoryOf(::GetReadingWeek)
+    factoryOf(::GetQuranIndex)
+    factoryOf(::SearchQuranText)
 }

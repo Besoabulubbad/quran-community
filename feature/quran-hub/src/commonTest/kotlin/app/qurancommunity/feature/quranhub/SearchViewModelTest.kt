@@ -1,0 +1,152 @@
+package app.qurancommunity.feature.quranhub
+
+import app.cash.turbine.test
+import app.qurancommunity.core.common.AppResult
+import app.qurancommunity.core.data.SearchHistoryRepository
+import app.qurancommunity.core.domain.GetQuranIndex
+import app.qurancommunity.core.domain.PlaceWords
+import app.qurancommunity.core.domain.SearchLevel
+import app.qurancommunity.core.domain.SearchQuranText
+import app.qurancommunity.core.model.Ayah
+import app.qurancommunity.core.model.AyahKey
+import app.qurancommunity.core.model.AyahPosition
+import app.qurancommunity.core.model.Diyaa
+import app.qurancommunity.core.model.Door
+import app.qurancommunity.core.model.Hizb
+import app.qurancommunity.core.model.MushafPage
+import app.qurancommunity.core.model.RevelationPlace
+import app.qurancommunity.core.model.Slide
+import app.qurancommunity.core.model.Surah
+import app.qurancommunity.core.model.WordRange
+import app.qurancommunity.core.navigation.MushafKey
+import app.qurancommunity.core.quran.AyahMatch
+import app.qurancommunity.core.quran.ContentReader
+import app.qurancommunity.core.quran.GroupedResults
+import app.qurancommunity.core.quran.Jump
+import app.qurancommunity.core.quran.ManualQuery
+import app.qurancommunity.core.quran.ManualResult
+import app.qurancommunity.core.quran.QuranReader
+import app.qurancommunity.core.quran.QuranSearch
+import app.qurancommunity.core.quran.Reference
+import app.qurancommunity.core.quran.ReferenceWords
+import app.qurancommunity.core.quran.SearchQuery
+import app.qurancommunity.core.quran.SearchResult
+import app.qurancommunity.core.quran.SearchScope
+import app.qurancommunity.core.quran.SearchStep
+import app.qurancommunity.core.quran.SmartResult
+import app.qurancommunity.core.quran.WordForms
+import app.qurancommunity.core.testing.runAppTest
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class SearchViewModelTest {
+
+    private val key = AyahKey(1, 2)
+
+    private val quran = object : QuranReader {
+        override suspend fun page(number: Int): AppResult<MushafPage> = error("unused")
+        override suspend fun ayah(key: AyahKey) = AppResult.Success(Ayah(key, 1, emptyList(), "الحمد لله رب العالمين"))
+        override suspend fun surahs() = AppResult.Success(listOf(Surah(1, "الفاتحة", 7, RevelationPlace.Meccan, 5, 1)))
+        override suspend fun position(key: AyahKey) = AppResult.Success(AyahPosition(key, 562, 29, 57, 1, false))
+    }
+
+    private val content = object : ContentReader {
+        override suspend fun doors(): AppResult<List<Door>> = error("unused")
+        override suspend fun slides(): AppResult<List<Slide>> = error("unused")
+        override suspend fun hizbs() = AppResult.Success(
+            listOf(Hizb(57, 29, AyahKey(1, 1), AyahKey(1, 7), emptyList()), Hizb(58, 29, key, key, emptyList())),
+        )
+        override suspend fun diyaa(): AppResult<Diyaa> = error("unused")
+    }
+
+    private class Search : QuranSearch {
+        val smartCalls = mutableListOf<Pair<String, Boolean>>()
+        val manualForms = mutableListOf<WordForms>()
+        var reference: Reference? = null
+        private val found = AyahMatch(AyahKey(1, 2), listOf(WordRange(AyahKey(1, 2), 1, 1)))
+        override suspend fun words(query: String, limit: Int): AppResult<SearchResult> = error("unused")
+        override suspend fun jump(text: String, pageWords: Set<String>, surahWords: Set<String>): AppResult<Jump?> =
+            error("unused")
+        override suspend fun advanced(query: SearchQuery, limit: Int): AppResult<GroupedResults> = error("unused")
+        override suspend fun surahs(query: String): AppResult<List<Surah>> = error("unused")
+        override suspend fun smart(text: String, scope: SearchScope, typing: Boolean): AppResult<SmartResult> {
+            smartCalls += text to typing
+            val counts = mapOf(SearchStep.AsWritten to 1, SearchStep.AllWords to 2)
+            return AppResult.Success(SmartResult(SearchStep.AsWritten, listOf(found), counts, 1, false, emptyList()))
+        }
+        override suspend fun manual(query: ManualQuery): AppResult<ManualResult> {
+            manualForms += query.forms
+            return AppResult.Success(ManualResult(listOf(found, found.copy(key = AyahKey(1, 3))), null, emptyList()))
+        }
+        override suspend fun reference(text: String, words: ReferenceWords): AppResult<Reference?> =
+            AppResult.Success(reference)
+    }
+
+    private class History : SearchHistoryRepository {
+        val saved = MutableStateFlow<List<SearchQuery>>(emptyList())
+        override fun recent(): Flow<List<SearchQuery>> = saved
+        override suspend fun record(query: SearchQuery) {
+            saved.value = listOf(query) + saved.value
+        }
+        override suspend fun clear() {
+            saved.value = emptyList()
+        }
+    }
+
+    private val words = PlaceWords(setOf("صفحة"), setOf("جزء"), setOf("حزب"), setOf("سورة"))
+
+    private fun viewModel(search: Search, history: History = History()) = SearchViewModel(
+        initialQuery = null,
+        words = words,
+        search = SearchQuranText(search, quran, history),
+        getIndex = GetQuranIndex(quran, content),
+    )
+
+    @Test
+    fun typing_searches_live_after_a_pause_and_submitting_keeps_it_in_the_recent_searches() = runAppTest {
+        val search = Search()
+        val history = History()
+        val model = viewModel(search, history)
+        model.onIntent(SearchIntent.Type("الحم"))
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceTimeBy(SearchViewModel.TYPING_PAUSE_MS - 1)
+        assertNull(model.state.value.answer, "nothing runs before the pause")
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("الحمد" to true), search.smartCalls, "one live search, for the last text")
+        assertEquals(SearchLevel.AsWritten, model.state.value.level)
+        assertEquals(setOf(0), model.state.value.shown.single().highlighted)
+
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        assertEquals("الحمد" to false, search.smartCalls.last(), "submitting runs it as finished")
+        assertEquals(listOf("الحمد"), model.state.value.recent)
+    }
+
+    @Test
+    fun a_step_chip_shows_that_step_through_the_manual_search() = runAppTest {
+        val search = Search()
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.ShowLevel(SearchLevel.AllForms))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(WordForms.AllForms), search.manualForms)
+        assertEquals(SearchLevel.AllForms, model.state.value.level)
+        assertEquals(2, model.state.value.hits.size)
+    }
+
+    @Test
+    fun a_typed_hizb_opens_the_mushaf_at_its_first_page() = runAppTest {
+        val search = Search().apply { reference = Reference.Hizb(58) }
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.Type("حزب ٥٨"))
+        testScheduler.advanceUntilIdle()
+        model.effects.test {
+            model.onIntent(SearchIntent.OpenPlace)
+            assertEquals(SearchEffect.Navigate(MushafKey(page = 562)), awaitItem())
+        }
+    }
+}

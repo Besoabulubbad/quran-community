@@ -31,6 +31,7 @@ kotlin {
             implementation(project(":core:domain"))
             // Features, as they land.
             implementation(project(":feature:home"))
+            implementation(project(":feature:quran-hub"))
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.
             api(libs.koin.core)
             implementation(libs.navigation3.runtime)

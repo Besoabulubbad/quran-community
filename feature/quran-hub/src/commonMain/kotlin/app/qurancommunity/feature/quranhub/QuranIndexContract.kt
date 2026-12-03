@@ -1,0 +1,28 @@
+package app.qurancommunity.feature.quranhub
+
+import app.qurancommunity.core.domain.QuranIndex
+import app.qurancommunity.core.navigation.AppNavKey
+import app.qurancommunity.core.ui.ScreenState
+import app.qurancommunity.core.ui.UiEffect
+import app.qurancommunity.core.ui.UiIntent
+import app.qurancommunity.core.ui.UiState
+
+/** Which list the index shows (design v8 C1). */
+enum class IndexTab { Surahs, Juz, Hizbs }
+
+/** القرآن's index (design v8 C1): the search way in, then السور / الأجزاء / الأحزاب. */
+data class QuranIndexUiState(
+    val index: ScreenState<QuranIndex> = ScreenState.Loading,
+    val tab: IndexTab = IndexTab.Surahs,
+) : UiState
+
+sealed interface QuranIndexIntent : UiIntent {
+    data class SelectTab(val tab: IndexTab) : QuranIndexIntent
+    data object OpenSearch : QuranIndexIntent
+    data class OpenPage(val page: Int) : QuranIndexIntent
+    data object Retry : QuranIndexIntent
+}
+
+sealed interface QuranIndexEffect : UiEffect {
+    data class Navigate(val key: AppNavKey) : QuranIndexEffect
+}

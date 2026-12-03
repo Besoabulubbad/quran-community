@@ -134,7 +134,7 @@ class GetTilawaToday(
 }
 
 /** The value, or a non-local return of the failure: `val x = result.orReturn { return it }`. */
-private inline fun <T> AppResult<T>.orReturn(onFailure: (AppResult.Failure) -> Nothing): T = when (this) {
+internal inline fun <T> AppResult<T>.orReturn(onFailure: (AppResult.Failure) -> Nothing): T = when (this) {
     is AppResult.Success -> value
     is AppResult.Failure -> onFailure(this)
 }

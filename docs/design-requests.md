@@ -99,3 +99,6 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 24. **The meta separator** is « ، » with a space on both sides, as the v8 text writes it throughout («مكية ، ٧ آيات»). The formatter now uses it everywhere.
 25. **The week strip's «finished» colour** marks a day on which a hizb was completed (the reader records it); any time with the Quran marks a day «started». There are no minute targets. Before any time is counted, COPY.md's empty-state line shows under the strip.
 26. **The تلاوة card without a reminder** shows no time: the two sun-based reminders are off by default (ADR 0018), and the time appears once one is on.
+27. **The SmartLine at steps 3 and 4** says what it did without the examples in brackets («…بكل صيغها.»): the engine does not yet report which forms or roots matched. The chips carry the counts.
+28. **Play on index rows and results** joins with the audio player (Phase 8). Until then the rows end with the chevron, so there is no button that does nothing.
+29. **The link to the next step** reads «وسّع البحث» from step 1 to step 2 (the same words with their attached letters), «ابحث بكل الصيغ» to step 3 and «ابحث بالجذر» to step 4.
