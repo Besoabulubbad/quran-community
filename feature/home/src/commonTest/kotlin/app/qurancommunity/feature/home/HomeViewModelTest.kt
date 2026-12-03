@@ -3,15 +3,12 @@ package app.qurancommunity.feature.home
 import app.cash.turbine.test
 import app.qurancommunity.core.common.AppClock
 import app.qurancommunity.core.common.AppResult
-import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.data.ReadingRepository
 import app.qurancommunity.core.data.ReadingTimeRepository
 import app.qurancommunity.core.data.SkyRepository
 import app.qurancommunity.core.domain.GetMoonToday
 import app.qurancommunity.core.domain.GetReadingWeek
 import app.qurancommunity.core.domain.GetTilawaToday
-import app.qurancommunity.core.domain.PickTadhkira
-import app.qurancommunity.core.domain.Tadhkira
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.AyahPosition
@@ -31,15 +28,11 @@ import app.qurancommunity.core.model.Slide
 import app.qurancommunity.core.model.Surah
 import app.qurancommunity.core.navigation.DoorsKey
 import app.qurancommunity.core.navigation.HizbKey
-import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.navigation.MushafSearchKey
-import app.qurancommunity.core.platform.LocationPermission
 import app.qurancommunity.core.quran.ContentReader
 import app.qurancommunity.core.quran.QuranReader
-import app.qurancommunity.core.testing.FakeLocationProvider
 import app.qurancommunity.core.testing.TestDispatcherProvider
 import app.qurancommunity.core.testing.runAppTest
-import app.qurancommunity.core.ui.ScreenState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -49,8 +42,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -112,60 +103,24 @@ class HomeViewModelTest {
         override suspend fun pageOpened(page: Int) = Unit
     }
 
-    private val preferences = object : PreferencesRepository {
-        val values = MutableStateFlow(mapOf<String, String>())
-        override fun observe(key: String): Flow<String?> = values.map { it[key] }
-        override suspend fun put(key: String, value: String) {
-            values.value += key to value
-        }
-        override suspend fun remove(key: String) {
-            values.value -= key
-        }
-    }
-
     private val time = object : ReadingTimeRepository {
         override fun days(from: LocalDate, to: LocalDate): Flow<Map<LocalDate, Long>> = flowOf(emptyMap())
         override suspend fun add(day: LocalDate, seconds: Long) = Unit
     }
 
-    private fun viewModel(
-        dispatchers: TestDispatcherProvider,
-        position: HizbPosition? = null,
-        permission: LocationPermission = LocationPermission.Granted,
-    ) = HomeViewModel(
+    private fun viewModel(dispatchers: TestDispatcherProvider, position: HizbPosition? = null) = HomeViewModel(
         getMoon = GetMoonToday(sky, clock),
         getTilawa = GetTilawaToday(Reading(position), content, quran),
-        pickTadhkira = PickTadhkira(content, quran, preferences, clock),
         getWeek = GetReadingWeek(time, clock),
-        location = FakeLocationProvider(permissionState = permission),
-        clock = clock,
         dispatchers = dispatchers,
     )
 
     @Test
-    fun the_night_comes_with_the_place_and_not_without_it() = runAppTest { dispatchers ->
-        val withPlace = viewModel(dispatchers)
-        testScheduler.advanceUntilIdle()
-        assertEquals(23, withPlace.state.value.moon?.lunarNight)
-        assertEquals(LocalDate(2026, 12, 2), withPlace.state.value.today)
-
-        val withoutPlace = viewModel(dispatchers, permission = LocationPermission.Denied)
-        testScheduler.advanceUntilIdle()
-        assertEquals(22, withoutPlace.state.value.moon?.ageDays)
-        assertNull(withoutPlace.state.value.moon?.lunarNight)
-    }
-
-    @Test
-    fun tadhkira_arrives_when_the_screen_is_shown_and_opens_the_mushaf_at_its_verse() = runAppTest { dispatchers ->
+    fun the_moon_row_needs_no_place() = runAppTest { dispatchers ->
         val home = viewModel(dispatchers)
-        home.onIntent(HomeIntent.Shown)
         testScheduler.advanceUntilIdle()
-        val tadhkira = assertIs<ScreenState.Content<*>>(home.state.value.tadhkira)
-        assertIs<Tadhkira>(tadhkira.data)
-        home.effects.test {
-            home.onIntent(HomeIntent.OpenTadhkira)
-            assertEquals(HomeEffect.Navigate(MushafKey(verseKey = "13:21")), awaitItem())
-        }
+        assertEquals(22, home.state.value.moon?.ageDays)
+        assertEquals(46, home.state.value.moon?.litPercent)
     }
 
     @Test

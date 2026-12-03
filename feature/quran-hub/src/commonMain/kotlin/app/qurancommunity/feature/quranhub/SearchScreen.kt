@@ -12,9 +12,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import app.qurancommunity.core.designsystem.component.Button
 import app.qurancommunity.core.designsystem.component.ButtonKind
 import app.qurancommunity.core.designsystem.component.Card
@@ -57,6 +64,7 @@ import app.qurancommunity.feature.quranhub.resources.search_clear_recent
 import app.qurancommunity.feature.quranhub.resources.search_did_you_mean
 import app.qurancommunity.feature.quranhub.resources.search_dropped
 import app.qurancommunity.feature.quranhub.resources.search_error
+import app.qurancommunity.feature.quranhub.resources.search_juz
 import app.qurancommunity.feature.quranhub.resources.search_more
 import app.qurancommunity.feature.quranhub.resources.search_nothing
 import app.qurancommunity.feature.quranhub.resources.search_nothing_hint
@@ -65,6 +73,7 @@ import app.qurancommunity.feature.quranhub.resources.search_open_hizb
 import app.qurancommunity.feature.quranhub.resources.search_open_juz
 import app.qurancommunity.feature.quranhub.resources.search_open_page
 import app.qurancommunity.feature.quranhub.resources.search_open_surah
+import app.qurancommunity.feature.quranhub.resources.search_page
 import app.qurancommunity.feature.quranhub.resources.search_places
 import app.qurancommunity.feature.quranhub.resources.search_places_few
 import app.qurancommunity.feature.quranhub.resources.search_places_many
@@ -76,6 +85,7 @@ import app.qurancommunity.feature.quranhub.resources.search_recent
 import app.qurancommunity.feature.quranhub.resources.search_step_all_forms
 import app.qurancommunity.feature.quranhub.resources.search_step_all_words
 import app.qurancommunity.feature.quranhub.resources.search_step_root
+import app.qurancommunity.feature.quranhub.resources.search_surah_number
 import app.qurancommunity.feature.quranhub.resources.search_typing
 import app.qurancommunity.feature.quranhub.resources.search_wider_all_forms
 import app.qurancommunity.feature.quranhub.resources.search_wider_all_words
@@ -106,8 +116,19 @@ fun SearchScreen(state: SearchUiState, onIntent: (SearchIntent) -> Unit, modifie
     }
 }
 
+/** The field, focused with the keyboard up when search opens (once: not again on coming back from a result). */
 @Composable
 private fun Field(state: SearchUiState, onIntent: (SearchIntent) -> Unit) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var focusedOnce by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!focusedOnce) {
+            focus.requestFocus()
+            keyboard?.show()
+            focusedOnce = true
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = Space.s8)) {
         IconButton(AppIcon.Back, stringResource(Res.string.search_back), { onIntent(SearchIntent.Back) })
         SearchField(
@@ -116,6 +137,7 @@ private fun Field(state: SearchUiState, onIntent: (SearchIntent) -> Unit) {
             placeholder = stringResource(Res.string.quran_search_placeholder),
             labels = SearchFieldLabels(clear = stringResource(Res.string.search_clear)),
             onSearch = { onIntent(SearchIntent.Submit) },
+            focusRequester = focus,
             modifier = Modifier.weight(1f),
         )
     }
@@ -284,15 +306,24 @@ private fun widerLabel(level: SearchLevel): StringResource = when (level) {
     SearchLevel.Root, SearchLevel.AsWritten, SearchLevel.NearSpelling -> Res.string.search_wider_root
 }
 
-/** A result: the full verse, every match highlighted, the ref; tapping opens it in the Mushaf. */
+/**
+ * A result: the full verse with every match highlighted and the Mushaf's own end mark, then where it is: «السورة ٢ ،
+ * البقرة ، الصفحة ٤٢ ، الجزء ٣» (owner, 2026-12-03). Tapping opens it in the Mushaf.
+ */
 @Composable
 private fun Result(found: FoundAyah, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
     val key = found.ayah.key
     VerseCard(
-        ref = format.reference(found.surahName, key.ayah),
+        ref = null,
         words = found.ayah.words.filterNot { it.isAyahEnd }.map { it.text },
         highlighted = found.highlighted,
-        marker = "﴿${format.digits(key.ayah)}﴾",
+        marker = found.ayah.words.lastOrNull { it.isAyahEnd }?.text,
+        details = format.parts(
+            stringResource(Res.string.search_surah_number, format.digits(key.surah)),
+            found.surahName,
+            stringResource(Res.string.search_page, format.digits(found.ayah.page)),
+            stringResource(Res.string.search_juz, format.digits(found.juz)),
+        ),
         onClick = { onIntent(SearchIntent.OpenAyah(key.toString())) },
     )
 }

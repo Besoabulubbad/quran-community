@@ -22,6 +22,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +57,7 @@ fun SearchField(
     modifier: Modifier = Modifier,
     onSearch: (() -> Unit)? = null,
     onOptions: (() -> Unit)? = null,
+    focusRequester: FocusRequester? = null,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
@@ -86,9 +89,11 @@ fun SearchField(
                 interactionSource = interaction,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
-                modifier = Modifier.fillMaxWidth().padding(vertical = Space.s8).semantics {
-                    contentDescription = placeholder
-                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    .padding(vertical = Space.s8)
+                    .semantics { contentDescription = placeholder },
             )
         }
         if (value.isNotEmpty()) IconButton(AppIcon.Close, labels.clear, { onValueChange("") }, tint = colors.iconQuiet)
