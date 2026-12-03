@@ -103,6 +103,7 @@ class DhikrTest {
             listOf(
                 Surah(1, "الفاتحة", 7, RevelationPlace.Meccan, 5, 1),
                 Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2),
+                Surah(13, "الرعد", 43, RevelationPlace.Medinan, 96, 249),
             ),
         )
         override suspend fun position(key: AyahKey) =
@@ -198,6 +199,7 @@ class DhikrTest {
         val pick = PickTadhkira(Content(listOf(range)), Quran(), Preferences(), Clock(wednesday))
         val tadhkira = (pick() as AppResult.Success).value
         assertEquals(listOf(AyahKey(13, 21), AyahKey(13, 22)), tadhkira.verses.map { it.key })
+        assertEquals("الرعد", tadhkira.surahName)
     }
 
     // ---- وقتك مع القرآن

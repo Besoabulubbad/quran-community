@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
@@ -82,7 +83,10 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     }
 
     Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        Box(Modifier.weight(1f)) {
+        // The shell owns the insets (detekt InsetsOnlyInOwners): screens under the tab bar start below the status
+        // bar; full-screen ones (reading, video, picker, onboarding) keep clear of every system bar.
+        val bars = if (navigator.top.hidesTabBar) Modifier.safeDrawingPadding() else Modifier.statusBarsPadding()
+        Box(Modifier.weight(1f).then(bars)) {
             CompositionLocalProvider(LocalScrollToTop provides navigator.scrollToTop.intValue) {
                 NavDisplay(entries = shown, onBack = { navigator.back() })
             }

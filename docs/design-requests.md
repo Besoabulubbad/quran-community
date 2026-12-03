@@ -96,3 +96,6 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 21. **A multi-line FormField** is at least 72 high, as §6 says; no token holds 72, so the code adds `button` (44) and `chip` (32) less `space.4`.
 22. **A disabled button** («السابقة» on the first station, A6) is `surface` with a `lineStrong` border and `textFaint` text, and says «معطّل» to screen readers. §6 asks to avoid disabled states; this is the one the design draws.
 23. **The danger button** («ارفض», H2) is the secondary button with `danger` text.
+24. **The meta separator** is « ، » with a space on both sides, as the v8 text writes it throughout («مكية ، ٧ آيات»). The formatter now uses it everywhere.
+25. **The week strip's «finished» colour** marks a day on which a hizb was completed (the reader records it); any time with the Quran marks a day «started». There are no minute targets. Before any time is counted, COPY.md's empty-state line shows under the strip.
+26. **The تلاوة card without a reminder** shows no time: the two sun-based reminders are off by default (ADR 0018), and the time appears once one is on.

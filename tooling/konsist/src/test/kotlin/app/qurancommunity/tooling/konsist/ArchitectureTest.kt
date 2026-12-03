@@ -33,9 +33,15 @@ class ArchitectureTest {
             }
     }
 
+    /**
+     * The app's own feature code. Feature tests may import data interfaces, and only to fake them under the real use
+     * cases, so a ViewModel is tested through the same use cases it ships with.
+     */
+    private val featureMainFiles: List<KoFileDeclaration> = featureFiles.filter { "Main/" in it.path }
+
     @Test
     fun `feature modules never import infrastructure or engines directly`() {
-        featureFiles.assertFalse(
+        featureMainFiles.assertFalse(
             additionalMessage = "Features reach data, Firebase and the engines only through core:domain use cases.",
         ) { file ->
             file.imports.any { import -> INFRASTRUCTURE.any { import.name.startsWith(it) } }

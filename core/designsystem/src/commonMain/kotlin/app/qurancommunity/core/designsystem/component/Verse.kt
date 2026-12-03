@@ -77,6 +77,40 @@ fun VerseCard(
     check: VerseCheck? = null,
     footer: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+) = VerseCard(
+    ref = ref,
+    ayahs = listOf(VerseAyah(words, marker, highlighted)),
+    modifier = modifier,
+    size = size,
+    play = play,
+    draggable = draggable,
+    overline = overline,
+    link = link,
+    check = check,
+    footer = footer,
+    onClick = onClick,
+)
+
+/** One ayah in a [VerseCard]: its [words], its end [marker] («﴿٢١﴾»), and the words at [highlighted] (0-based). */
+data class VerseAyah(val words: List<String>, val marker: String?, val highlighted: Set<Int> = emptySet())
+
+/**
+ * A [VerseCard] for a passage of several ayahs («الرعد ٢١–٢٢»): every ayah in full, in order, each followed by its
+ * own end marker. A quote is never shown without its full verses (DESIGN §1).
+ */
+@Composable
+fun VerseCard(
+    ref: String,
+    ayahs: List<VerseAyah>,
+    modifier: Modifier = Modifier,
+    size: VerseSize = VerseSize.Card,
+    play: VersePlay? = null,
+    draggable: Boolean = false,
+    overline: String? = null,
+    link: VerseLink? = null,
+    check: VerseCheck? = null,
+    footer: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     val attached = size == VerseSize.Attached
@@ -87,18 +121,21 @@ fun VerseCard(
         VerseSize.Attached -> AppTheme.text.quranAttach
     }
     val accent = colors.accent
-    val numberStyle = AppTheme.text.verseNumber
+    val markerStyle = AppTheme.text.verseNumber.toSpanStyle().copy(color = colors.textMuted)
     val verse = buildAnnotatedString {
-        words.forEachIndexed { i, word ->
-            if (i > 0) append(' ')
-            if (i in highlighted) withStyle(SpanStyle(color = accent)) { append(word) } else append(word)
-        }
-        if (marker != null) {
-            append(' ')
-            withStyle(numberStyle.toSpanStyle().copy(color = colors.textMuted)) { append(marker) }
+        ayahs.forEachIndexed { index, ayah ->
+            if (index > 0) append(' ')
+            ayah.words.forEachIndexed { i, word ->
+                if (i > 0) append(' ')
+                if (i in ayah.highlighted) withStyle(SpanStyle(color = accent)) { append(word) } else append(word)
+            }
+            if (ayah.marker != null) {
+                append(' ')
+                withStyle(markerStyle) { append(ayah.marker) }
+            }
         }
     }
-    val spoken = "$ref، ${words.joinToString(" ")}"
+    val spoken = "$ref، ${ayahs.joinToString(" ") { it.words.joinToString(" ") }}"
     val click = if (onClick != null) Modifier.tappable(shape, Role.Button, onClick) else Modifier
     val ground = if (attached) {
         Modifier.background(colors.surfaceSunk, shape)
