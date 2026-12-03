@@ -4,6 +4,10 @@ plugins {
     id("qurancommunity.koin")
 }
 
+compose.resources {
+    packageOfResClass = "app.qurancommunity.app.shared.resources"
+}
+
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {

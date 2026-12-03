@@ -1,32 +1,37 @@
 package app.qurancommunity.core.navigation
 
-import androidx.compose.runtime.mutableStateOf
-import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
 /**
- * What features call to move around. Features never touch the back stack directly; `app:shared` provides
- * [StackNavigator]. The app has one back stack (no bottom tabs): Home leads into the portals.
+ * What features call to move around. Features never touch the back stacks directly; `app:shared` provides
+ * [TabNavigator]. The app has four tabs, each with its own back stack (design v8, ADR 0018); every call acts on the
+ * current tab's stack.
  */
 interface Navigator {
-    /** Pushes [key]. */
+    /** Pushes [key] on the current tab. */
     fun goTo(key: AppNavKey)
 
-    /** Pops the top; returns false when only Home is left (the platform then handles back). */
+    /**
+     * Pops the current tab; at a tab's root it returns to الذكر. Returns false only at الذكر's root (the platform then
+     * handles back).
+     */
     fun back(): Boolean
 
-    /** Pops until [key] is on top, or to Home if it is not in the stack. */
+    /** Pops until [key] is on top, or to the tab's root if it is not in the stack. */
     fun popTo(key: AppNavKey)
 
-    /** Pops every entry on top that [replaces] matches (never Home), then pushes [key]. */
+    /** Pops every entry on top that [replaces] matches (never the root), then pushes [key]. */
     fun goToReplacing(key: AppNavKey, replaces: (AppNavKey) -> Boolean)
 
+    /** Shows [tab] where it was left («اسأل عنها في المجتمع» opens المجتمع). */
+    fun openTab(tab: Tab)
+
     /**
-     * Replaces the whole stack, for a deep link or a notification: Home, then [path]. Back from the target then walks
-     * a sensible history (docs/guides/quality-bar.md).
+     * For a deep link or a notification: the tab that [path] belongs to ([tabOf]), reset to its root, then [path].
+     * Back from the target then walks a sensible history (docs/guides/quality-bar.md).
      */
     fun resetTo(path: List<AppNavKey>)
 }
@@ -81,45 +86,4 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
 /** The configuration `rememberNavBackStack` needs on every platform. */
 val appSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguration {
     serializersModule = appNavSerializersModule
-}
-
-/**
- * The navigation state as plain observable data over one [stack] that starts at [HomeKey]. `app:shared` creates the
- * stack with `rememberNavBackStack(appSavedStateConfiguration, HomeKey)` so it survives process death.
- */
-class StackNavigator(private val stack: NavBackStack<NavKey>) : Navigator {
-
-    /** Changes each time the stack changes, for observers that need a signal. */
-    val version = mutableStateOf(0)
-
-    override fun goTo(key: AppNavKey) = edit { stack.add(key) }
-
-    override fun back(): Boolean {
-        if (stack.size <= 1) return false
-        edit { stack.removeAt(stack.lastIndex) }
-        return true
-    }
-
-    override fun popTo(key: AppNavKey) = edit {
-        while (stack.size > 1 && stack.last() != key) stack.removeAt(stack.lastIndex)
-    }
-
-    override fun goToReplacing(key: AppNavKey, replaces: (AppNavKey) -> Boolean) = edit {
-        while (stack.size > 1 && (stack.last() as? AppNavKey)?.let(replaces) == true) stack.removeAt(stack.lastIndex)
-        stack.add(key)
-    }
-
-    override fun resetTo(path: List<AppNavKey>) = edit {
-        while (stack.size > 1) stack.removeAt(stack.lastIndex)
-        if (stack.firstOrNull() != HomeKey) {
-            stack.clear()
-            stack.add(HomeKey)
-        }
-        path.filter { it != HomeKey }.forEach { stack.add(it) }
-    }
-
-    private fun edit(change: () -> Unit) {
-        change()
-        version.value++
-    }
 }
