@@ -74,6 +74,7 @@ fun VerseCard(
     draggable: Boolean = false,
     overline: String? = null,
     link: VerseLink? = null,
+    check: VerseCheck? = null,
     footer: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -113,7 +114,7 @@ fun VerseCard(
             .padding(Layout.cardPadding),
         verticalArrangement = Arrangement.spacedBy(Space.s4),
     ) {
-        VerseHeader(ref, overline, play, draggable, link)
+        VerseHeader(ref, overline, play, draggable, link, check)
         QuranText(verse, style.copy(color = colors.text))
         if (footer != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { footer() }
     }
@@ -132,7 +133,14 @@ internal fun QuranText(text: AnnotatedString, style: TextStyle, modifier: Modifi
 
 /** The line above a verse: the overline (تذكرة) and the ref, or the ref alone; then play and the drag handle. */
 @Composable
-private fun VerseHeader(ref: String, overline: String?, play: VersePlay?, draggable: Boolean, link: VerseLink?) {
+private fun VerseHeader(
+    ref: String,
+    overline: String?,
+    play: VersePlay?,
+    draggable: Boolean,
+    link: VerseLink?,
+    check: VerseCheck?,
+) {
     val colors = AppTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         val metaStyle = AppTheme.text.meta.copy(color = colors.textMuted)
@@ -145,8 +153,12 @@ private fun VerseHeader(ref: String, overline: String?, play: VersePlay?, dragga
                 BasicText(link.label, style = AppTheme.text.label.copy(color = colors.accent))
             }
         }
+        if (check != null) Checkbox(check.checked, check.onCheckedChange, check.label)
     }
 }
+
+/** A checkbox on a verse in the verse picker (B8): [label] says which verse («اختر البقرة ١٥٣»). */
+data class VerseCheck(val checked: Boolean, val label: String, val onCheckedChange: (Boolean) -> Unit)
 
 /** A link in a verse card's header: «اعرض ٣ آيات» on a range that shows its first verse (design v8 §6 Thread). */
 data class VerseLink(val label: String, val onClick: () -> Unit)

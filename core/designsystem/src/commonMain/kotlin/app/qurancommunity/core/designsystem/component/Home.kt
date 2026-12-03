@@ -348,7 +348,7 @@ fun SectionTiles(items: List<ScopeTileItem>, modifier: Modifier = Modifier) {
 
 /** Pager dots (A1 تذكرة): the current one a `accent` pill, the others `line` dots. Decorative. */
 @Composable
-fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier, dotWidth: Dp = Space.s16) {
     Row(
         modifier = modifier.clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(Space.s4),
@@ -358,7 +358,7 @@ fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
             val active = index == current
             Box(
                 Modifier
-                    .width(if (active) Space.s16 else Bar)
+                    .width(if (active) dotWidth else Bar)
                     .height(Bar)
                     .background(
                         if (active) AppTheme.colors.accent else AppTheme.colors.line,

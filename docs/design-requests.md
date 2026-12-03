@@ -89,3 +89,6 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 14. **Sub-question numbers.** The `accentTint` circles are at least 24 and grow with the text, so the number stays inside at 200 %.
 15. **The live dot on the `accent` card.** It uses the other theme's `live`: dark `live` on the light theme's navy card (as §6 says), and light `live` on the dark theme's pale card.
 16. **SignInPrompt's icon circle** is 56 (`space.40 + space.16`); §6 gives no size (OnboardingStep's is 64).
+17. **Checkbox (B8 picker).** The design draws none. The code uses an `iconM` square with `space.4` corners: a 2 dp `lineStrong` border when off, and `accent` with a white check when on (the Switch's colours), inside a 48 dp target.
+18. **The search field's options icon** is set apart by a short `line` hairline, as C1 and C4 draw it.
+19. **The index row's number** sits in a `surfaceSunk` circle at least `avatar` (32) wide that grows with the text (C1).

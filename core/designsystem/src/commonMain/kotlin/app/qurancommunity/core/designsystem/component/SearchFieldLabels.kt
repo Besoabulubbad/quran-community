@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -89,6 +91,10 @@ fun SearchField(
             )
         }
         if (value.isNotEmpty()) IconButton(AppIcon.Close, labels.clear, { onValueChange("") }, tint = colors.iconQuiet)
-        if (onOptions != null && labels.options != null) IconButton(AppIcon.SearchOptions, labels.options, onOptions)
+        if (onOptions != null && labels.options != null) {
+            // C1, C4: a short hairline sets the options apart from the field.
+            Box(Modifier.width(Border.hairline).height(Size.iconL).background(colors.line))
+            IconButton(AppIcon.SearchOptions, labels.options, onOptions)
+        }
     }
 }

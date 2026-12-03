@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -59,20 +61,30 @@ fun Button(
     } else {
         Modifier
     }
-    TouchTarget(modifier) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = Size.button)
-                .background(fill, shape)
-                .then(border)
-                .tappable(shape, Role.Button, onClick)
-                .padding(horizontal = Space.s16),
-            horizontalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconM)
-            BasicText(text, style = AppTheme.text.label.copy(color = content, textAlign = TextAlign.Center))
-        }
+    // Like TouchTarget, but the pill takes the caller's minimum width, so `Modifier.fillMaxWidth()` makes a full-width
+    // button; the pill keeps its own height (`button`) inside the 48 dp target.
+    Layout(
+        modifier = modifier.sizeIn(minWidth = Size.touchMin, minHeight = Size.touchMin),
+        content = {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = Size.button)
+                    .background(fill, shape)
+                    .then(border)
+                    .tappable(shape, Role.Button, onClick)
+                    .padding(horizontal = Space.s16),
+                horizontalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconM)
+                BasicText(text, style = AppTheme.text.label.copy(color = content, textAlign = TextAlign.Center))
+            }
+        },
+    ) { measurables, constraints ->
+        val pill = measurables.first().measure(constraints.copy(minHeight = 0))
+        val width = maxOf(pill.width, constraints.minWidth)
+        val height = maxOf(pill.height, constraints.minHeight)
+        layout(width, height) { pill.place((width - pill.width) / 2, (height - pill.height) / 2) }
     }
 }
 
