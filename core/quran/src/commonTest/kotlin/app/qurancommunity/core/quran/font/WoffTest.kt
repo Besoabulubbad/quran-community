@@ -27,6 +27,17 @@ class WoffTest {
     }
 
     @Test
+    fun the_unhinted_font_keeps_every_table_but_the_hinting_programs() {
+        val hinted = (tables + mapOf("cvt " to ByteArray(8), "fpgm" to ByteArray(12), "prep" to ByteArray(4)))
+            .entries.sortedBy { it.key }.associate { it.key to it.value }
+        val font = Woff.decode(TestFonts.woff(hinted))
+        val plain = Woff.unhinted(font)
+        val tags = (0 until plain.u16(4)).map { plain.tag(12 + it * 16) }
+        assertEquals(tables.keys.sorted(), tags)
+        assertEquals(0x00010000L, plain.u32(0))
+    }
+
+    @Test
     fun damage_of_any_kind_is_refused() {
         val good = TestFonts.woff(tables)
         val glyfData = good.u32(44 + 20 + 4).toInt() // second entry is 'glyf', stored compressed

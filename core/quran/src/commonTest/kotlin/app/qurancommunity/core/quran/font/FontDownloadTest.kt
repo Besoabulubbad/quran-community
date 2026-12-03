@@ -4,6 +4,7 @@ import app.qurancommunity.core.model.MushafPage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -49,6 +50,24 @@ class FontDownloadTest {
         assertEquals(listOf(300, 301, 299, 302), fetcher.asked.take(4))
         assertEquals(MushafPage.COUNT - 1, fetcher.asked.size) // page 2 was already there
         assertTrue(downloader.progress.value.complete)
+    }
+
+    @Test
+    fun the_surah_names_come_first_and_only_a_font_with_every_name_is_kept() = runTest {
+        val store = store()
+        val fetcher = FakeFontFetcher(woff)
+        fetcher.surahNames = FetchResult.Downloaded(TestFonts.woff(TestFonts.tables(listOf(0xE000, 0xE001))))
+        PageFontDownloader(store, fetcher).downloadAll()
+        assertFalse(store.hasSurahNames(), "a font missing names is refused")
+
+        val names = PageFontStore.SURAH_NAME_CODES.sorted()
+        assertEquals(listOf(0xE000, 0xE001, 0xE002), names.take(3))
+        assertEquals(listOf(0xE009, 0xE010), names.subList(9, 11), "surah 10 is U+E010, not U+E00A")
+        assertEquals(0xE114, names.last())
+        fetcher.surahNames = FetchResult.Downloaded(TestFonts.woff(TestFonts.tables(names)))
+        PageFontDownloader(store, fetcher).downloadAll()
+        assertTrue(store.hasSurahNames())
+        assertTrue(store.surahNamesSaved.value)
     }
 
     @Test

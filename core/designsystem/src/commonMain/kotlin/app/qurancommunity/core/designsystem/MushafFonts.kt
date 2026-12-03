@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.qurancommunity.core.designsystem.resources.Res
 import app.qurancommunity.core.designsystem.resources.digital_khatt_v2
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.SurahNameFont
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -21,6 +22,14 @@ fun rememberMushafFontFamily(font: PageFont): FontFamily {
         is PageFont.Exact -> remember(font.page, font.file, font.bytes) { exactPageFontFamily(font) }
     }
 }
+
+/** The surah-name calligraphy font as a family, or null while it is not on the device (draw the name as text). */
+@Composable
+fun rememberSurahNameFontFamily(font: SurahNameFont?): FontFamily? =
+    font?.let { remember(it.file, it.bytes) { fontFamilyOf("qf-surah-names", it.file, it.bytes) } }
+
+/** A downloaded font: a TTF [file] on Android, [bytes] on iOS. */
+internal expect fun fontFamilyOf(identity: String, file: String?, bytes: ByteArray?): FontFamily
 
 /** The page's own font as a family; platform-specific because Android draws files and iOS draws bytes. */
 internal expect fun exactPageFontFamily(font: PageFont.Exact): FontFamily

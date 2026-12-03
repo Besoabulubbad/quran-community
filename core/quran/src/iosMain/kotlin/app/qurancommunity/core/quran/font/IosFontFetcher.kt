@@ -22,8 +22,12 @@ import kotlin.coroutines.resume
 @OptIn(ExperimentalForeignApi::class)
 internal class IosFontFetcher : FontFetcher {
 
-    override suspend fun fetch(page: Int): FetchResult = suspendCancellableCoroutine { continuation ->
-        val url = checkNotNull(NSURL.URLWithString(FontSource.url(page)))
+    override suspend fun fetch(page: Int): FetchResult = get(FontSource.url(page))
+
+    override suspend fun fetchSurahNames(): FetchResult = get(FontSource.SURAH_NAMES_URL)
+
+    private suspend fun get(address: String): FetchResult = suspendCancellableCoroutine { continuation ->
+        val url = checkNotNull(NSURL.URLWithString(address))
         val task = NSURLSession.sharedSession.dataTaskWithURL(url) { data, response, error ->
             val status = (response as? NSHTTPURLResponse)?.statusCode?.toInt()
             val result = when {

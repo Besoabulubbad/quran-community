@@ -3,6 +3,7 @@ package app.qurancommunity.core.quran
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.quran.db.QuranDatabase
 import app.qurancommunity.core.quran.font.FontDownloadScheduler
 import app.qurancommunity.core.quran.font.FontFetcher
@@ -13,6 +14,8 @@ import app.qurancommunity.core.quran.font.IosFontScheduler
 import app.qurancommunity.core.quran.font.PageFontProvider
 import app.qurancommunity.core.quran.font.PageFontStore
 import app.qurancommunity.core.quran.font.StorePageFontProvider
+import app.qurancommunity.core.quran.font.StoreSurahNameFontProvider
+import app.qurancommunity.core.quran.font.SurahNameFontProvider
 import co.touchlab.sqliter.DatabaseConfiguration
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -93,6 +96,12 @@ internal actual val quranStorageModule: Module = module {
     single<FontFiles> { IosFontFiles.forEdition(MUSHAF_EDITION) }
     single<FontFetcher> { IosFontFetcher() }
     single<FontDownloadScheduler> { IosFontScheduler(get()) }
+    single<SurahNameFontProvider> {
+        val store = get<PageFontStore>()
+        StoreSurahNameFontProvider(store) {
+            withContext(Dispatchers.Default) { store.readSurahNames() }?.let { SurahNameFont(bytes = it) }
+        }
+    }
     single<PageFontProvider> {
         val store = get<PageFontStore>()
         StorePageFontProvider(store, get()) { page ->

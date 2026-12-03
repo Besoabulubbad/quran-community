@@ -16,6 +16,9 @@ object FontSource {
 
     fun url(page: Int): String = "$BASE/p$page.woff"
 
+    /** The surah names in calligraphy, drawn in the surah bands (same terms as the page fonts). */
+    const val SURAH_NAMES_URL = "https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff"
+
     /** The whole Mushaf as WOFF, measured on the 604 files (ADR 0016). */
     const val TOTAL_BYTES = 104L * 1024 * 1024
 }
@@ -30,6 +33,9 @@ sealed interface FetchResult {
 /** Downloads one page font; one implementation per platform. */
 interface FontFetcher {
     suspend fun fetch(page: Int): FetchResult
+
+    /** The surah-name font ([FontSource.SURAH_NAMES_URL]). */
+    suspend fun fetchSurahNames(): FetchResult
 }
 
 /** The order pages are fetched in (ADR 0013): the reader's page first, then outward, the next page before the last. */
@@ -119,6 +125,10 @@ class PageFontDownloader(private val store: PageFontStore, private val fetcher: 
         val failed = mutableSetOf<Int>()
         state.value = FontProgress(present = done.size, running = true)
         try {
+            // The surah names first: one small file every band on every page uses.
+            if (!store.hasSurahNames() && fetchSurahNames() == PageResult.NoConnection) {
+                return DownloadOutcome.NoConnection
+            }
             while (true) {
                 val page = DownloadOrder.next(done + failed, focus.value) ?: break
                 when (fetchAndKeep(page)) {
@@ -142,6 +152,23 @@ class PageFontDownloader(private val store: PageFontStore, private val fetcher: 
         while (outcome == null && attempt < ATTEMPTS) {
             if (attempt > 0) delay(PAUSE * attempt)
             outcome = tryOnce(page)
+            attempt++
+        }
+        return outcome ?: PageResult.Failed
+    }
+
+    /** The surah-name font; a failure leaves the bands on the Quran font and is tried again on the next run. */
+    private suspend fun fetchSurahNames(): PageResult {
+        var outcome: PageResult? = null
+        var attempt = 0
+        while (outcome == null && attempt < ATTEMPTS) {
+            if (attempt > 0) delay(PAUSE * attempt)
+            outcome = when (val result = fetcher.fetchSurahNames()) {
+                FetchResult.NoConnection -> PageResult.NoConnection
+                is FetchResult.Failed -> if (result.status == NOT_FOUND) PageResult.Failed else null
+                is FetchResult.Downloaded ->
+                    if (store.saveSurahNames(result.bytes) is AppResult.Success) PageResult.Kept else null
+            }
             attempt++
         }
         return outcome ?: PageResult.Failed

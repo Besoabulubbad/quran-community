@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.component.AyahAction
 import app.qurancommunity.core.designsystem.component.AyahSheet
+import app.qurancommunity.core.designsystem.component.BandMark
 import app.qurancommunity.core.designsystem.component.Button
 import app.qurancommunity.core.designsystem.component.ButtonKind
 import app.qurancommunity.core.designsystem.component.EmptyState
@@ -31,6 +32,7 @@ import app.qurancommunity.core.designsystem.component.ReaderTopBarLabels
 import app.qurancommunity.core.designsystem.component.Toast
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.rememberMushafFontFamily
+import app.qurancommunity.core.designsystem.rememberSurahNameFontFamily
 import app.qurancommunity.core.designsystem.tokens.Layout
 import app.qurancommunity.core.designsystem.tokens.Space
 import app.qurancommunity.core.domain.AyahAbout
@@ -56,6 +58,8 @@ import app.qurancommunity.feature.mushaf.resources.reader_ayahs_other
 import app.qurancommunity.feature.mushaf.resources.reader_ayahs_two
 import app.qurancommunity.feature.mushaf.resources.reader_ayahs_zero
 import app.qurancommunity.feature.mushaf.resources.reader_back
+import app.qurancommunity.feature.mushaf.resources.reader_band_ayahs
+import app.qurancommunity.feature.mushaf.resources.reader_band_order
 import app.qurancommunity.feature.mushaf.resources.reader_copy
 import app.qurancommunity.feature.mushaf.resources.reader_doors_more
 import app.qurancommunity.feature.mushaf.resources.reader_doors_one
@@ -178,11 +182,13 @@ private fun Pages(
         val number = index + 1
         val font = state.fonts[number] ?: PageFont.Fallback
         val family = rememberMushafFontFamily(font)
+        val names = rememberSurahNameFontFamily(state.surahNames)
         Box(Modifier.fillMaxSize().padding(horizontal = Layout.screenPadding, vertical = Space.s8)) {
             when (val page = state.pages[number]) {
                 is ScreenState.Content -> PrintedPage(
                     lines = lines(page.data, state.highlight, state.selected, font, format),
                     pageFont = family,
+                    surahNames = names,
                     onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
                 )
                 is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
@@ -206,6 +212,15 @@ private fun lines(
             is MushafLine.SurahTitle -> {
                 val surah = page.bands.getValue(line.surah)
                 PrintedLine.Band(
+                    surah = surah.number,
+                    start = BandMark(
+                        stringResource(Res.string.reader_band_order),
+                        format.digits(surah.number),
+                    ),
+                    end = BandMark(
+                        stringResource(Res.string.reader_band_ayahs),
+                        format.digits(surah.ayahCount),
+                    ),
                     name = stringResource(Res.string.reader_surah, surah.name),
                     details = format.parts(
                         stringResource(

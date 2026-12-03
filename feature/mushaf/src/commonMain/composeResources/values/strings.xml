@@ -13,6 +13,9 @@
     <string name="reader_surah">سورة %1$s</string>
     <string name="reader_meccan">مكية</string>
     <string name="reader_medinan">مدنية</string>
+    <!-- The surah band's medallions (like the printed Mushaf's frame): the label over the number. -->
+    <string name="reader_band_order">ترتيبها</string>
+    <string name="reader_band_ayahs">آياتها</string>
     <string name="reader_order">ترتيبها في المصحف %1$s</string>
     <string name="reader_ayahs_zero">لا آيات</string>
     <string name="reader_ayahs_one">آية واحدة</string>

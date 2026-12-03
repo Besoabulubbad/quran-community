@@ -134,4 +134,12 @@ internal class FakeFontFetcher(
         val attempt = attempts.getOrElse(page) { 0 }.also { attempts[page] = it + 1 }
         return override(page, attempt) ?: FetchResult.Downloaded(good)
     }
+
+    /** The surah names are not served unless a test sets [surahNames]. */
+    var surahNames: FetchResult = FetchResult.Failed(NOT_FOUND)
+    override suspend fun fetchSurahNames(): FetchResult = surahNames
+
+    private companion object {
+        const val NOT_FOUND = 404
+    }
 }
