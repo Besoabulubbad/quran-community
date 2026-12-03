@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- القرآن (design v8 C1, C4–C6). Copy follows design/COPY.md and design/SEARCH-ENGINE.md §3. -->
+<resources>
+    <string name="quran_title">القرآن</string>
+    <string name="quran_search_placeholder">آية، كلمات، سورة، ٢:٢١٩</string>
+    <string name="quran_tab_surahs">السور</string>
+    <string name="quran_tab_juz">الأجزاء</string>
+    <string name="quran_tab_hizbs">الأحزاب</string>
+    <string name="quran_meccan">مكية</string>
+    <string name="quran_medinan">مدنية</string>
+    <string name="quran_page">الصفحة %1$s</string>
+    <string name="quran_juz">الجزء %1$s</string>
+    <string name="quran_hizb">الحزب %1$s</string>
+    <string name="quran_starts_at">يبدأ من %1$s</string>
+    <string name="quran_ayahs_zero">لا آيات</string>
+    <string name="quran_ayahs_one">آية واحدة</string>
+    <string name="quran_ayahs_two">آيتان</string>
+    <string name="quran_ayahs_few">%1$s آيات</string>
+    <string name="quran_ayahs_many">%1$s آية</string>
+    <string name="quran_ayahs_other">%1$s آية</string>
+    <string name="quran_error">تعذّر فتح الفهرس.</string>
+    <string name="quran_retry">حاول مجددًا</string>
+
+    <!-- Search -->
+    <string name="search_clear">امسح</string>
+    <string name="search_back">رجوع</string>
+    <string name="search_recent">عمليات البحث الأخيرة</string>
+    <string name="search_clear_recent">امسح الكل</string>
+    <string name="search_typing">تتحدّث وأنت تكتب</string>
+    <!-- «١٢ موضعًا في ١٢ آية» for one word -->
+    <string name="search_places">%1$s في %2$s</string>
+    <string name="search_places_zero">لا مواضع</string>
+    <string name="search_places_one">موضع واحد</string>
+    <string name="search_places_two">موضعان</string>
+    <string name="search_places_few">%1$s مواضع</string>
+    <string name="search_places_many">%1$s موضعًا</string>
+    <string name="search_places_other">%1$s موضع</string>
+    <!-- The step reached (SEARCH-ENGINE §3.2) -->
+    <string name="search_step_all_words">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات معًا.</string>
+    <string name="search_step_all_forms">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات بكل صيغها.</string>
+    <string name="search_step_root">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات بالجذر.</string>
+    <string name="search_did_you_mean">هل تقصد: %1$s؟</string>
+    <string name="search_dropped">بحثنا بأول ١٠ كلمات.</string>
+    <!-- Chips: the step and its count -->
+    <string name="search_chip_as_written">كما كتبتها %1$s</string>
+    <string name="search_chip_all_words">الكلمات معًا %1$s</string>
+    <string name="search_chip_all_forms">كل الصيغ %1$s</string>
+    <string name="search_chip_root">بالجذر %1$s</string>
+    <string name="search_wider_all_words">وسّع البحث</string>
+    <string name="search_wider_all_forms">ابحث بكل الصيغ</string>
+    <string name="search_wider_root">ابحث بالجذر</string>
+    <!-- References typed instead of words (search-rules §8) -->
+    <string name="search_open_ayah">افتح %1$s</string>
+    <string name="search_open_page">افتح الصفحة %1$s</string>
+    <string name="search_open_juz">افتح الجزء %1$s</string>
+    <string name="search_open_hizb">افتح الحزب %1$s</string>
+    <string name="search_open_surah">افتح سورة %1$s</string>
+    <!-- The words the reference parser accepts, space-separated -->
+    <string name="search_words_page">ص صفحة الصفحة</string>
+    <string name="search_words_juz">جزء الجزء</string>
+    <string name="search_words_hizb">حزب الحزب</string>
+    <string name="search_words_surah">سورة</string>
+    <!-- Nothing found (SEARCH-ENGINE §3.2) -->
+    <string name="search_nothing">لم نجد شيئًا</string>
+    <string name="search_nothing_hint">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>
+    <string name="search_more">اعرض المزيد</string>
+    <string name="search_error">تعذّر البحث الآن.</string>
+    <string name="search_listen">استمع</string>
+</resources>

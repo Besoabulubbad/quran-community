@@ -2,7 +2,11 @@ package app.qurancommunity.app.shared
 
 import android.content.Context
 import app.qurancommunity.core.analytics.AnalyticsConsent
+import app.qurancommunity.core.domain.PlaceWords
+import app.qurancommunity.feature.quranhub.SearchViewModel
 import org.koin.dsl.module
+import org.koin.test.verify.definition
+import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import kotlin.test.Test
 
@@ -15,6 +19,8 @@ class AppModulesTest {
         module { includes(appModules) }.verify(
             // Analytics takes its initial consent as a defaulted enum, not a definition.
             extraTypes = listOf(Context::class, AnalyticsConsent::class),
+            // Search takes its query and the place words from its route (parametersOf).
+            injections = injectedParameters(definition<SearchViewModel>(String::class, PlaceWords::class)),
         )
     }
 }

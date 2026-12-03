@@ -154,8 +154,8 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = 
 @Composable
 fun EmptyState(
     title: String,
-    body: String,
-    action: String,
+    body: String?,
+    action: String?,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     icon: AppIcon? = null,
@@ -177,11 +177,14 @@ fun EmptyState(
             title,
             style = AppTheme.text.subhead.copy(color = AppTheme.colors.text, textAlign = TextAlign.Center),
         )
-        BasicText(
-            body,
-            style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
-        )
-        Button(action, onAction, kind = ButtonKind.Secondary)
+        if (body != null) {
+            BasicText(
+                body,
+                style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+            )
+        }
+        // An empty state with nothing to do (no results) has no button: never a dead control.
+        if (action != null) Button(action, onAction, kind = ButtonKind.Secondary)
     }
 }
 

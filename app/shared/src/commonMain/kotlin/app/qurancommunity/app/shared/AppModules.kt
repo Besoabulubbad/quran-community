@@ -14,6 +14,7 @@ import app.qurancommunity.core.domain.domainModule
 import app.qurancommunity.core.platform.platformModule
 import app.qurancommunity.core.quran.quranModule
 import app.qurancommunity.feature.home.homeModule
+import app.qurancommunity.feature.quranhub.quranHubModule
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -38,6 +39,7 @@ val appModules: List<Module> = listOf(
     dataModule,
     domainModule,
     homeModule,
+    quranHubModule,
 )
 
 /**

@@ -3,7 +3,10 @@ package app.qurancommunity.app.shared
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -18,6 +21,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavEntry
@@ -48,6 +52,7 @@ import app.qurancommunity.core.navigation.TabNavigator
 import app.qurancommunity.core.navigation.appSavedStateConfiguration
 import app.qurancommunity.core.navigation.hidesTabBar
 import app.qurancommunity.feature.home.homeEntries
+import app.qurancommunity.feature.quranhub.quranHubEntries
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -82,7 +87,11 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
         if (navigator.tab == Tab.Dhikr) tabEntries else listOf(entriesByTab.getValue(Tab.Dhikr).last()) + tabEntries
     }
 
-    Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+    // With the keyboard up the tab bar steps aside and the content ends above the keyboard, so a search's results
+    // scroll clear of it.
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val aboveKeyboard = if (keyboard) Modifier.imePadding() else Modifier
+    Column(modifier.fillMaxSize().background(AppTheme.colors.bg).then(aboveKeyboard)) {
         // The shell owns the insets (detekt InsetsOnlyInOwners): screens under the tab bar start below the status
         // bar; full-screen ones (reading, video, picker, onboarding) keep clear of every system bar.
         val bars = if (navigator.top.hidesTabBar) Modifier.safeDrawingPadding() else Modifier.statusBarsPadding()
@@ -91,7 +100,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
                 NavDisplay(entries = shown, onBack = { navigator.back() })
             }
         }
-        if (!navigator.top.hidesTabBar) {
+        if (!navigator.top.hidesTabBar && !keyboard) {
             Box(Modifier.background(AppTheme.colors.surface).navigationBarsPadding()) {
                 TabBar(
                     items = tabItems(),
@@ -121,6 +130,7 @@ private val TabSaver = Saver<MutableState<Tab>, String>(
 /** Every feature's entries. Each feature PR adds its `<name>Entries(navigator)` here. */
 private fun EntryProviderScope<NavKey>.appEntries(navigator: Navigator) {
     homeEntries(navigator)
+    quranHubEntries(navigator)
 }
 
 /** A destination whose screen is still being built (Phase 6): says so and offers the way back. */
