@@ -18,7 +18,9 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:model"))
             api(project(":core:common"))
+            api(libs.kotlinx.datetime) // LocalDate in the public API (reading time, the week)
             implementation(project(":core:database"))
+            implementation(project(":core:astronomy")) // SkyRepository wraps the on-device astronomy engine
             api(project(":core:quran")) // SearchHistoryRepository speaks SearchQuery
             implementation(libs.kotlinx.serialization.json) // the stored search queries
             implementation(libs.sqldelight.coroutines)
@@ -29,7 +31,6 @@ kotlin {
         commonTest.dependencies {
             implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.kotlinx.datetime) // FakeClock's TimeZone
         }
         androidMain.dependencies {
             implementation(libs.kotlinx.serialization.core) // the generated serializers' runtime types

@@ -1,0 +1,16 @@
+-- «وقتك مع القرآن» (docs/specs/screens.md §3, design v8 WeekStrip): seconds spent with Quran text or recitation, per
+-- local day (ISO date). On the device only; no goals, no streaks.
+
+CREATE TABLE reading_time (
+    day TEXT NOT NULL PRIMARY KEY,
+    seconds INTEGER NOT NULL
+);
+
+between:
+SELECT day, seconds FROM reading_time WHERE day >= ? AND day <= ? ORDER BY day;
+
+insertDay:
+INSERT OR IGNORE INTO reading_time (day, seconds) VALUES (?, 0);
+
+addSeconds:
+UPDATE reading_time SET seconds = seconds + ? WHERE day = ?;

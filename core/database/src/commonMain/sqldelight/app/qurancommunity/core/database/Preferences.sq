@@ -1,0 +1,16 @@
+-- Small values the app keeps on the device (on the device only): the تذكرة shuffle bag and the last visit (A1), and
+-- later the chosen city and the reminders. Each key is owned by one repository caller; values are plain text.
+
+CREATE TABLE preference (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+get:
+SELECT value FROM preference WHERE key = ?;
+
+put:
+INSERT OR REPLACE INTO preference (key, value) VALUES (?, ?);
+
+remove:
+DELETE FROM preference WHERE key = ?;
