@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reader (design v8 C2). -->
+<resources>
+    <string name="reader_back">رجوع</string>
+    <string name="reader_surahs">السور</string>
+    <string name="reader_search">ابحث</string>
+    <string name="reader_index">الفهرس</string>
+    <string name="reader_juz">الجزء %1$s</string>
+    <string name="reader_hizb">الحزب %1$s</string>
+    <string name="reader_quarter">الربع %1$s</string>
+    <string name="reader_page">الصفحة %1$s</string>
+    <string name="reader_of">من %1$s</string>
+    <string name="reader_surah">سورة %1$s</string>
+    <string name="reader_meccan">مكية</string>
+    <string name="reader_medinan">مدنية</string>
+    <string name="reader_order">ترتيبها في المصحف %1$s</string>
+    <string name="reader_ayahs_zero">لا آيات</string>
+    <string name="reader_ayahs_one">آية واحدة</string>
+    <string name="reader_ayahs_two">آيتان</string>
+    <string name="reader_ayahs_few">%1$s آيات</string>
+    <string name="reader_ayahs_many">%1$s آية</string>
+    <string name="reader_ayahs_other">%1$s آية</string>
+    <string name="reader_error">تعذّر فتح الصفحة.</string>
+    <string name="reader_retry">حاول مجددًا</string>
+</resources>

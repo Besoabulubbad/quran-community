@@ -52,6 +52,7 @@ import app.qurancommunity.core.navigation.TabNavigator
 import app.qurancommunity.core.navigation.appSavedStateConfiguration
 import app.qurancommunity.core.navigation.hidesTabBar
 import app.qurancommunity.feature.home.homeEntries
+import app.qurancommunity.feature.mushaf.mushafEntries
 import app.qurancommunity.feature.quranhub.quranHubEntries
 import org.jetbrains.compose.resources.stringResource
 
@@ -131,6 +132,7 @@ private val TabSaver = Saver<MutableState<Tab>, String>(
 private fun EntryProviderScope<NavKey>.appEntries(navigator: Navigator) {
     homeEntries(navigator)
     quranHubEntries(navigator)
+    mushafEntries(navigator)
 }
 
 /** A destination whose screen is still being built (Phase 6): says so and offers the way back. */

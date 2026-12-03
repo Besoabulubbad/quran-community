@@ -3,6 +3,8 @@ package app.qurancommunity.app.shared
 import android.content.Context
 import app.qurancommunity.core.analytics.AnalyticsConsent
 import app.qurancommunity.core.domain.PlaceWords
+import app.qurancommunity.core.navigation.MushafKey
+import app.qurancommunity.feature.mushaf.MushafViewModel
 import app.qurancommunity.feature.quranhub.SearchViewModel
 import org.koin.dsl.module
 import org.koin.test.verify.definition
@@ -20,7 +22,11 @@ class AppModulesTest {
             // Analytics takes its initial consent as a defaulted enum, not a definition.
             extraTypes = listOf(Context::class, AnalyticsConsent::class),
             // Search takes its query and the place words from its route (parametersOf).
-            injections = injectedParameters(definition<SearchViewModel>(String::class, PlaceWords::class)),
+            injections = injectedParameters(
+                definition<SearchViewModel>(String::class, PlaceWords::class),
+                // The reader takes the key it opens with.
+                definition<MushafViewModel>(MushafKey::class),
+            ),
         )
     }
 }

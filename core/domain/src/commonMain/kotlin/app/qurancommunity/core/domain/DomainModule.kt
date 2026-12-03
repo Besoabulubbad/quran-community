@@ -13,4 +13,5 @@ val domainModule: Module = module {
     factoryOf(::GetReadingWeek)
     factoryOf(::GetQuranIndex)
     factoryOf(::SearchQuranText)
+    factoryOf(::ReadMushaf)
 }
