@@ -139,8 +139,8 @@ private inline fun <T> AppResult<T>.orReturn(onFailure: (AppResult.Failure) -> N
     is AppResult.Failure -> onFailure(this)
 }
 
-/** «تذكرة» (design v8 A1): a door entry's ref and its full verses, nothing else. */
-data class Tadhkira(val entryId: String, val ref: String, val verses: List<Ayah>)
+/** «تذكرة» (design v8 A1): a door entry's full verses and the name of their surah, nothing else. */
+data class Tadhkira(val entryId: String, val surahName: String, val verses: List<Ayah>)
 
 /**
  * Picks «تذكرة» (docs/specs/screens.md §1, owner 2026-11-26): a new verse for each visit, from the 266 entries marked
@@ -183,7 +183,9 @@ class PickTadhkira(
 
     private suspend fun versesOf(entry: DoorEntry): AppResult<Tadhkira> {
         val verses = entry.verses.map { key -> quran.ayah(key).orReturn { return it } }
-        return AppResult.Success(Tadhkira(entry.id, entry.ref, verses))
+        val surah = entry.verses.first().surah
+        val name = quran.surahs().orReturn { return it }.first { it.number == surah }.name
+        return AppResult.Success(Tadhkira(entry.id, name, verses))
     }
 
     companion object {

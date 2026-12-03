@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -96,5 +97,29 @@ fun SearchField(
             Box(Modifier.width(Border.hairline).height(Size.iconL).background(colors.line))
             IconButton(AppIcon.SearchOptions, labels.options, onOptions)
         }
+    }
+}
+
+/**
+ * The search field as a way in (design v8 A1: «ابحث في القرآن» on الذكر): the same look as [SearchField], but a
+ * button. Tapping it opens search in القرآن with the keyboard up.
+ */
+@Composable
+fun SearchEntry(placeholder: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = Size.searchField)
+            .background(colors.surface, shape)
+            .border(Border.hairline, colors.lineStrong, shape)
+            .tappable(shape, Role.Button, onClick)
+            .padding(horizontal = Space.s12),
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(AppIcon.Search, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
+        BasicText(placeholder, style = AppTheme.text.body.copy(color = colors.textFaint))
     }
 }

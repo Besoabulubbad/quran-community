@@ -25,7 +25,7 @@ class AppFormatter(val language: AppLanguage) {
     /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144" (DESIGN §2). */
     fun range(from: Int, to: Int): String = "${digits(from)}$EN_DASH${digits(to)}"
 
-    /** Parts of one meta line: «تلاوة، يوتيوب» / "Recitation, YouTube" (DESIGN §8: never «·» beside numbers). */
+    /** Parts of one meta line: «تلاوة ، يوتيوب» / "Recitation, YouTube" (design v8: « ، », never «·»). */
     fun parts(vararg parts: String): String = parts.joinToString(listSeparator)
 
     /** «البقرة ١٧٢» / "Al-Baqarah 172": the short reference (cards, chips). */
@@ -54,7 +54,7 @@ class AppFormatter(val language: AppLanguage) {
         get() = if (language == AppLanguage.Arabic) ARABIC_THOUSANDS else ","
 
     private val listSeparator: String
-        get() = if (language == AppLanguage.Arabic) "${ARABIC_COMMA} " else ", "
+        get() = if (language == AppLanguage.Arabic) " ${ARABIC_COMMA} " else ", "
 
     private val surahPrefix: String
         get() = if (language == AppLanguage.Arabic) ARABIC_SURAH else ""

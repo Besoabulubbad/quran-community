@@ -33,7 +33,7 @@ class AppFormatterTest {
 
     @Test
     fun `parts are separated by the Arabic comma and never a middle dot`() {
-        assertEquals("تلاوة، يوتيوب", ar.parts("تلاوة", "يوتيوب"))
+        assertEquals("تلاوة ، يوتيوب", ar.parts("تلاوة", "يوتيوب"))
         assertEquals("Recitation, YouTube", en.parts("Recitation", "YouTube"))
     }
 
