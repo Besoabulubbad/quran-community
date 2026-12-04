@@ -10,6 +10,7 @@ import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.PlaybackState
 import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.navigation.AppNavKey
 import app.qurancommunity.core.ui.ScreenState
@@ -40,8 +41,15 @@ data class MushafUiState(
     val range: AyahSpan? = null,
     val anchor: AyahKey? = null,
     val passage: Passage? = null,
+    /** The recitation, the playing surah's name for the mini player, and a page to turn to as it moves on. */
+    val playback: PlaybackState = PlaybackState(),
+    val playingSurah: String? = null,
+    val follow: Int? = null,
     val look: ReadingLook = ReadingLook(),
 ) : UiState
+
+/** The mini player's controls (design v8 §6). */
+enum class PlayerControl { PlayPause, Previous, Next, Repeat, Speed, Stop }
 
 /** A run of ayahs in Mushaf order, [from] to [to] inclusive. */
 data class AyahSpan(val from: AyahKey, val to: AyahKey) {
@@ -64,7 +72,7 @@ sealed interface ReadingChoice {
 }
 
 /** The short confirmation after an action (design v8 §6 Toast). */
-enum class Notice { Saved, Removed, Copied, CopiedMany }
+enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable }
 
 sealed interface MushafIntent : UiIntent {
     /** [page] is on screen; [turned] when the reader swiped to it (it then becomes the reading's place). */
@@ -94,6 +102,14 @@ sealed interface MushafIntent : UiIntent {
     data class Copy(val text: String) : SheetAction
     data object Ask : SheetAction
     data object NoticeShown : SheetAction
+
+    /** «استمع» (one ayah) or «من هنا» (onwards) from the ayah sheet, and the mini player's controls. */
+    sealed interface Listen : MushafIntent
+    data class ListenTo(val key: AyahKey, val onwards: Boolean) : Listen
+    data class Player(val control: PlayerControl) : Listen
+
+    /** The page turned to follow the recitation. */
+    data object Followed : Listen
 
     /** «إعدادات القراءة» opens, closes, or one of its settings changes. */
     sealed interface Reading : MushafIntent

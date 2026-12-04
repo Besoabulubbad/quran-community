@@ -1,11 +1,17 @@
 package app.qurancommunity.feature.mushaf
 
+import app.qurancommunity.core.audio.AudioEngine
+import app.qurancommunity.core.audio.EnginePosition
+import app.qurancommunity.core.audio.RecitationPlayer
+import app.qurancommunity.core.audio.RecitationSource
+import app.qurancommunity.core.common.AppError
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.data.CollectionsRepository
 import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.data.ReadingRepository
 import app.qurancommunity.core.domain.AyahActions
 import app.qurancommunity.core.domain.FontsProgress
+import app.qurancommunity.core.domain.Listening
 import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.PageMargins
@@ -16,6 +22,7 @@ import app.qurancommunity.core.domain.ReaderSettings
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.AyahPosition
+import app.qurancommunity.core.model.AyahTiming
 import app.qurancommunity.core.model.CollectedVerse
 import app.qurancommunity.core.model.CollectionPlace
 import app.qurancommunity.core.model.DoorMention
@@ -32,6 +39,7 @@ import app.qurancommunity.core.model.SharedPhrase
 import app.qurancommunity.core.model.Surah
 import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.model.SurahOverview
+import app.qurancommunity.core.model.SurahRecitation
 import app.qurancommunity.core.model.VerseCollection
 import app.qurancommunity.core.model.WordMorphology
 import app.qurancommunity.core.model.WordRange
@@ -47,6 +55,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -146,13 +156,82 @@ class MushafViewModelTest {
         override fun metered(): Boolean = metered
     }
 
-    private fun model(
+    /** Recitations of three ten-second ayahs per surah, or none when [failing]. */
+    private class Recitations(private val failing: Boolean = false) : RecitationSource {
+        override suspend fun surah(surah: Int): AppResult<SurahRecitation> = if (failing) {
+            AppResult.Failure(AppError.Offline)
+        } else {
+            val ayahs = (40..42).map { AyahTiming(AyahKey(surah, it), (it - 40) * 10_000L, (it - 39) * 10_000L) }
+            AppResult.Success(SurahRecitation(surah, "https://audio/$surah.mp3", ayahs))
+        }
+    }
+
+    /** An engine that stays where it is put. */
+    private class Engine : AudioEngine {
+        var ms = 0L
+        var playing = false
+        override suspend fun load(url: String, title: String) = Unit
+        override suspend fun play() {
+            playing = true
+        }
+        override suspend fun pause() {
+            playing = false
+        }
+        override suspend fun seekTo(ms: Long) {
+            this.ms = ms
+        }
+        override suspend fun setSpeed(speed: Float) = Unit
+        override suspend fun position() = EnginePosition(ms, playing, ended = false)
+        override suspend fun stop() {
+            playing = false
+        }
+    }
+
+    private fun TestScope.listening(failing: Boolean = false) =
+        Listening(RecitationPlayer(Recitations(failing), Engine(), backgroundScope, tickMs = 100), quran)
+
+    @Test
+    fun listening_from_the_sheet_plays_shows_the_mini_player_and_turns_to_the_ayah() = runAppTest {
+        val model = model(MushafKey(page = 41), Reading(), listening = listening())
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
+        model.onIntent(MushafIntent.ListenTo(AyahKey(2, 41), onwards = true))
+        runCurrent()
+        val state = model.state.value
+        assertNull(state.selected, "the sheet closes")
+        assertEquals(true, state.playback.active)
+        assertEquals(AyahKey(2, 41), state.playback.current)
+        assertEquals("البقرة", state.playingSurah)
+        assertEquals(40, state.follow, "the ayah's page (every ayah is on page 40 here)")
+        model.onIntent(MushafIntent.Followed)
+        assertNull(model.state.value.follow)
+
+        model.onIntent(MushafIntent.Player(PlayerControl.PlayPause))
+        runCurrent()
+        assertEquals(false, model.state.value.playback.playing)
+        model.onIntent(MushafIntent.Player(PlayerControl.Stop))
+        runCurrent()
+        assertEquals(false, model.state.value.playback.active, "the mini player goes")
+    }
+
+    @Test
+    fun a_recitation_that_is_not_available_says_so() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading(), listening = listening(failing = true))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.ListenTo(AyahKey(2, 40), onwards = false))
+        runCurrent()
+        assertEquals(Notice.ListeningUnavailable, model.state.value.notice)
+        assertEquals(false, model.state.value.playback.active)
+    }
+
+    private fun TestScope.model(
         key: MushafKey,
         reading: Reading,
         collections: Collections = Collections(),
         fonts: MushafFonts = Fonts(),
         metered: Boolean = false,
         prefs: PreferencesRepository = Prefs(),
+        listening: Listening = listening(),
     ) = MushafViewModel(
         key,
         ReadMushaf(quran, reading),
@@ -160,6 +239,7 @@ class MushafViewModelTest {
         fonts,
         Network(metered),
         ReaderSettings(prefs),
+        listening,
     )
 
     @Test

@@ -67,6 +67,24 @@
     <string name="reader_range_title_across">%1$s %2$s – %3$s %4$s</string>
     <string name="reader_range_ref">سورة %1$s ، الآيات %2$s–%3$s</string>
     <string name="reader_range_hint">اضغط مطولًا على آية أخرى لتحديد ما بينهما</string>
+    <!-- Listening (design v8 MushafPlay; ADR 0007, 0024). -->
+    <string name="reader_listen">استمع</string>
+    <string name="reader_from_here">من هنا</string>
+    <string name="reader_play">تشغيل</string>
+    <string name="reader_pause">إيقاف مؤقت</string>
+    <string name="reader_previous">الآية السابقة</string>
+    <string name="reader_next">الآية التالية</string>
+    <string name="reader_repeat">التكرار</string>
+    <string name="reader_repeat_off">دون تكرار</string>
+    <string name="reader_repeat_ayah">تكرار الآية</string>
+    <string name="reader_repeat_surah">تكرار السورة</string>
+    <string name="reader_speed">السرعة</string>
+    <string name="reader_stop_listening">إيقاف التلاوة</string>
+    <string name="reader_speed_1">١×</string>
+    <string name="reader_speed_125">١٫٢٥×</string>
+    <string name="reader_speed_15">١٫٥×</string>
+    <string name="reader_speed_075">٠٫٧٥×</string>
+    <string name="reader_listening_unavailable">الاستماع غير متاح بعد</string>
     <string name="reader_error">تعذّر فتح الصفحة.</string>
     <string name="reader_retry">حاول مجددًا</string>
 </resources>

@@ -8,6 +8,7 @@ kotlin {
             // Use cases speak the data layer's interfaces (repositories and the Quran engine's readers).
             api(project(":core:data"))
             api(project(":core:quran")) // the Quran engine's readers (QuranReader, QuranStudy)
+            api(project(":core:audio")) // Listening wraps the recitation player (ADR 0024)
             api(project(":core:model"))
             api(project(":core:common"))
             api(libs.kotlinx.datetime) // LocalDate in the public API (reading time, the week)

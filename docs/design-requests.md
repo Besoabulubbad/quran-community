@@ -143,3 +143,8 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - A long press marks an ayah. The sheet shows it with «اضغط مطولًا على آية أخرى لتحديد ما بينهما». A long press on another ayah, on any page, selects every ayah between the two in Mushaf order.
     - The range's sheet is titled «المائدة ١–٢», or «البقرة ٢٨٦ – آل عمران ٣» across surahs. It has شارك and انسخ, which carry every ayah's words from the text and then «سورة المائدة ، الآيات ١–٢». The confirmation reads «نُسخت الآيات».
     - A sheet takes every touch on it, so nothing falls through to the page.
+40. **Listening in the reader (design v8 MushafPlay; ADR 0007, 0024).**
+    - The ayah sheet has five actions: «استمع» (filled), «من هنا», احفظ, شارك, انسخ.
+    - While a recitation is under way, the mini player sits above the page bar. Its title is «المائدة ، الآية ٢»; it has repeat (off / the ayah / the surah), previous, play/pause, next, and speed (١× → ١٫٢٥× → ١٫٥× → ٠٫٧٥×). Its long-press option stops the recitation until play scope and the sleep timer are designed.
+    - The ayah being recited is lit in `accent`, and the reader turns to its page.
+    - Until the recitation proxy is deployed, «استمع» says «الاستماع غير متاح بعد».

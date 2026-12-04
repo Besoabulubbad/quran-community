@@ -3,6 +3,7 @@ package app.qurancommunity.feature.mushaf
 import androidx.lifecycle.viewModelScope
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.domain.AyahActions
+import app.qurancommunity.core.domain.Listening
 import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.MushafOrder
@@ -11,6 +12,7 @@ import app.qurancommunity.core.domain.ReaderSettings
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
+import app.qurancommunity.core.model.PlaybackState
 import app.qurancommunity.core.navigation.CommunityKey
 import app.qurancommunity.core.navigation.ComposeKey
 import app.qurancommunity.core.navigation.MushafKey
@@ -34,6 +36,7 @@ class MushafViewModel(
     private val mushafFonts: MushafFonts,
     private val network: NetworkInfo,
     private val settings: ReaderSettings,
+    private val listening: Listening,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private var savedJob: Job? = null
@@ -46,6 +49,7 @@ class MushafViewModel(
         // Every surah's basmala is drawn in page 1's font (the printed basmala), so page 1 is followed from the start.
         followFont(BASMALA_PAGE)
         viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
+        viewModelScope.launch { listening.state.collect(::played) }
         viewModelScope.launch {
             combine(mushafFonts.style, settings.margins, settings.theme, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
@@ -61,6 +65,46 @@ class MushafViewModel(
         is MushafIntent.Selecting -> selecting(intent)
         is MushafIntent.SheetAction -> sheet(intent)
         is MushafIntent.Reading -> reading(intent)
+        is MushafIntent.Listen -> listen(intent)
+    }
+
+    private fun listen(intent: MushafIntent.Listen) = when (intent) {
+        is MushafIntent.ListenTo -> {
+            close()
+            if (intent.onwards) listening.listenFrom(intent.key) else listening.listen(intent.key)
+        }
+        is MushafIntent.Player -> when (intent.control) {
+            PlayerControl.PlayPause -> listening.playPause()
+            PlayerControl.Previous -> listening.skip(forward = false)
+            PlayerControl.Next -> listening.skip(forward = true)
+            PlayerControl.Repeat -> listening.cycleRepeat()
+            PlayerControl.Speed -> listening.nextSpeed()
+            PlayerControl.Stop -> listening.stop()
+        }
+        MushafIntent.Followed -> setState { copy(follow = null) }
+    }
+
+    /**
+     * The recitation moved: the mini player shows it, its ayah is lit, and the reader turns to its page. A recitation
+     * that could not be fetched says listening is not available yet, and the player is cleared.
+     */
+    private fun played(playback: PlaybackState) {
+        val before = currentState.playback
+        setState { copy(playback = playback) }
+        if (playback.failed && !before.failed) {
+            setState { copy(notice = Notice.ListeningUnavailable) }
+            listening.stop()
+            return
+        }
+        val current = playback.current ?: return
+        if (current == before.current) return
+        viewModelScope.launch {
+            if (current.surah != before.current?.surah) {
+                listening.surahName(current.surah)?.let { name -> setState { copy(playingSurah = name) } }
+            }
+            val page = listening.pageOf(current)
+            if (page != null && page != currentState.current) setState { copy(follow = page) }
+        }
     }
 
     private fun selecting(intent: MushafIntent.Selecting) = when (intent) {
