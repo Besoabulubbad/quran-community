@@ -16,6 +16,13 @@ kotlin {
             // The bundled fonts (Font(Res.font.…)).
             implementation(libs.compose.components.resources)
             implementation(libs.navigationevent.compose) // Back closes an open sheet first
+            implementation(libs.kotlinx.coroutines.core) // PrintedPage reports the selection from a LaunchedEffect
+        }
+        // The reader's interaction tests (docs/testing/quran.md): real taps through Compose's test rule.
+        named("androidHostTest").dependencies {
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric.annotations)
         }
     }
 }

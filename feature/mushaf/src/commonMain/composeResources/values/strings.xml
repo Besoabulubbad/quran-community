@@ -66,10 +66,9 @@
     <string name="reader_range_title">%1$s %2$s–%3$s</string>
     <string name="reader_range_title_across">%1$s %2$s – %3$s %4$s</string>
     <string name="reader_range_ref">سورة %1$s ، الآيات %2$s–%3$s</string>
-    <string name="reader_range_hint">اضغط مطولًا على آية أخرى لتحديد ما بينهما</string>
     <!-- Listening (design v8 MushafPlay; ADR 0007, 0024). -->
     <string name="reader_listen">استمع</string>
-    <string name="reader_from_here">من هنا</string>
+    <string name="reader_more">المزيد</string>
     <string name="reader_play">تشغيل</string>
     <string name="reader_pause">إيقاف مؤقت</string>
     <string name="reader_previous">الآية السابقة</string>

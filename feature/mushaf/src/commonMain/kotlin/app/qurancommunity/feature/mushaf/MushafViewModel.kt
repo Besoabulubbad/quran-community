@@ -23,6 +23,7 @@ import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -69,10 +70,7 @@ class MushafViewModel(
     }
 
     private fun listen(intent: MushafIntent.Listen) = when (intent) {
-        is MushafIntent.ListenTo -> {
-            close()
-            if (intent.onwards) listening.listenFrom(intent.key) else listening.listen(intent.key)
-        }
+        MushafIntent.PlaySelection -> playSelection()
         is MushafIntent.Player -> when (intent.control) {
             PlayerControl.PlayPause -> listening.playPause()
             PlayerControl.Previous -> listening.skip(forward = false)
@@ -116,11 +114,12 @@ class MushafViewModel(
 
     private fun sheet(intent: MushafIntent.SheetAction) = when (intent) {
         MushafIntent.CloseSheet -> close()
+        is MushafIntent.More -> setState { copy(moreOpen = intent.open) }
         MushafIntent.ToggleSave -> toggleSave()
         is MushafIntent.Share -> sendEffect(MushafEffect.Share(intent.text))
         is MushafIntent.Copy -> {
             sendEffect(MushafEffect.Copy(intent.text))
-            val many = currentState.range?.let { it.from != it.to } == true
+            val many = currentState.selection?.let { it.from != it.to } == true
             setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied) }
         }
         MushafIntent.Ask -> ask()
@@ -166,7 +165,6 @@ class MushafViewModel(
         }
     }
 
-    /** The tapped word's whole ayah is selected; the sheet opens with what it says about it. */
     /** The ayah of the word at [line] and [word] on [page], if that page is loaded. */
     private fun keyAt(page: Int, line: Int, word: Int): AyahKey? {
         val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return null
@@ -174,52 +172,71 @@ class MushafViewModel(
         return words.words.getOrNull(word)?.ayah
     }
 
-    /** A tap selects the ayah (moving any selection there) and its sheet shows what it is. */
+    /** A tap: inside the selection it clears it; elsewhere it selects that one ayah (moving any selection there). */
     private fun select(key: AyahKey) {
-        setState { copy(selected = key, about = null, range = null, anchor = null, passage = null) }
+        if (currentState.selection?.contains(key) == true) {
+            close()
+            return
+        }
+        setState { copy(tapped = key, about = null, moreOpen = false) }
         viewModelScope.launch {
             val about = (actions.about(key) as? AppResult.Success)?.value
-            if (currentState.selected == key) setState { copy(about = about) }
+            if (currentState.tapped == key) setState { copy(about = about) }
         }
-        savedJob?.cancel()
-        savedJob = viewModelScope.launch { actions.saved(key).collect { saved -> setState { copy(saved = saved) } } }
+        selectSpan(AyahSpan(key, key))
     }
 
-    /** A long press: the first marks one ayah; the next selects every ayah from the mark to this one. */
+    /** A long press extends the selection from the tapped ayah to this one; with nothing selected, it selects it. */
     private fun mark(key: AyahKey) {
+        val tapped = currentState.tapped
+        if (tapped == null) {
+            select(key)
+            return
+        }
+        selectSpan(if (MushafOrder.compare(tapped, key) <= 0) AyahSpan(tapped, key) else AyahSpan(key, tapped))
+    }
+
+    /** Selects [span]: its ayahs' words for copy and share, and whether they are all saved, live. */
+    private fun selectSpan(span: AyahSpan) {
+        setState { copy(selection = span, passage = null) }
         savedJob?.cancel()
-        val anchor = currentState.anchor
-        val span = if (anchor == null) {
-            AyahSpan(key, key)
-        } else if (MushafOrder.compare(anchor, key) <= 0) {
-            AyahSpan(anchor, key)
-        } else {
-            AyahSpan(key, anchor)
+        savedJob = viewModelScope.launch {
+            val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value ?: return@launch
+            if (currentState.selection != span) return@launch
+            setState { copy(passage = passage) }
+            val keys = passage.ayahs.map { it.key }.take(MAX_SAVED_WATCHED)
+            combine(keys.map(actions::saved)) { all -> all.all { it } }
+                .collect { saved -> setState { copy(saved = saved) } }
         }
-        val waiting = if (anchor == null) key else null
-        setState { copy(selected = null, about = null, range = span, anchor = waiting, passage = null) }
-        viewModelScope.launch {
-            val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value
-            if (currentState.range == span) setState { copy(passage = passage) }
-        }
+    }
+
+    /** One ayah selected: from it onwards. Several: exactly those, then stop. The bar closes. */
+    private fun playSelection() {
+        val span = currentState.selection ?: return
+        close()
+        if (span.from == span.to) listening.listenFrom(span.from) else listening.listenRange(span.from, span.to)
     }
 
     private fun close() {
         savedJob?.cancel()
-        setState { copy(selected = null, about = null, range = null, anchor = null, passage = null) }
+        setState {
+            copy(selection = null, tapped = null, about = null, passage = null, saved = false, moreOpen = false)
+        }
     }
 
+    /** Saves every selected ayah, or, when all are saved already, takes them all out. */
     private fun toggleSave() {
-        val key = currentState.selected ?: return
+        val keys = currentState.passage?.ayahs?.map { it.key } ?: return
+        val removing = currentState.saved
         viewModelScope.launch {
-            val saved = actions.toggleSaved(key)
-            setState { copy(notice = if (saved) Notice.Saved else Notice.Removed) }
+            keys.forEach { key -> if (actions.saved(key).first() == removing) actions.toggleSaved(key) }
+            setState { copy(notice = if (removing) Notice.Removed else Notice.Saved) }
         }
     }
 
     /** «اسأل عنها في المجتمع»: a question in المجتمع with this verse attached (design v8 B7). */
     private fun ask() {
-        val key = currentState.selected ?: return
+        val key = currentState.tapped ?: return
         close()
         val compose = ComposeKey(postType = QUESTION, verseKey = key.toString())
         sendEffect(MushafEffect.OpenElsewhere(listOf(CommunityKey, compose)))
@@ -271,6 +288,9 @@ class MushafViewModel(
     companion object {
         /** The page whose font draws 1:1, the basmala every surah's start shows. */
         const val BASMALA_PAGE = 1
+
+        /** Saving watches at most this many ayahs (a long range saves them all, but shows the first ones' state). */
+        private const val MAX_SAVED_WATCHED = 50
         private const val QUESTION = "question"
     }
 

@@ -1,0 +1,96 @@
+package app.qurancommunity.core.designsystem.component
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.IntSize
+import app.qurancommunity.core.designsystem.AppTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The reader's interactions with real taps (docs/testing/quran.md): words report taps and long presses, the selection
+ * reports where it is, and the ayah bar sits beside the selection, never over it.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+class ReaderInteractionTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val words = listOf("أول", "ثان", "ثالث")
+
+    @Test
+    fun a_tap_and_a_long_press_on_a_word_report_its_line_and_place() {
+        val taps = mutableListOf<Pair<Int, Int>>()
+        val presses = mutableListOf<Pair<Int, Int>>()
+        compose.setContent {
+            AppTheme {
+                PrintedPage(
+                    lines = List(2) { PrintedLine.Words(words, centered = false) },
+                    onWordTap = { line, word -> taps += line to word },
+                    onWordLongPress = { line, word -> presses += line to word },
+                )
+            }
+        }
+        compose.onAllNodesWithText("ثان")[1].performClick()
+        compose.onAllNodesWithText("أول")[0].performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(listOf(1 to 1), taps)
+        assertEquals(listOf(0 to 0), presses)
+    }
+
+    @Test
+    fun the_selection_reports_where_it_is_and_nothing_when_cleared() {
+        var bounds: Rect? = null
+        var selected by mutableStateOf(setOf(1))
+        compose.setContent {
+            AppTheme {
+                PrintedPage(
+                    lines = listOf(PrintedLine.Words(words, centered = false, selected = selected)),
+                    onSelectionBounds = { bounds = it },
+                )
+            }
+        }
+        compose.waitForIdle()
+        val word = compose.onAllNodesWithText("ثان")[0].getBoundsInRoot()
+        val reported = assertNotNull(bounds)
+        val density = compose.density.density
+        assertTrue(reported.left <= word.left.value * density + 1 && reported.right >= word.right.value * density - 1)
+
+        selected = emptySet()
+        compose.waitForIdle()
+        assertNull(bounds, "nothing selected on the page")
+    }
+
+    @Test
+    fun the_bar_sits_below_a_selection_near_the_top_and_above_one_lower_down_never_over_it() {
+        val window = IntSize(1080, 2400)
+        val bar = IntSize(600, 150)
+        val nearTop = Rect(0f, 300f, 1000f, 420f)
+        val low = nearTop.copy(top = 1500f, bottom = 1620f)
+        val below = ayahBarPosition(nearTop, topLimit = 290f, fallbackBottom = 2200f, gap = 24f, window, bar)
+        assertTrue(below.y >= 420, "no room above: below the selection (y ${below.y})")
+        val above = ayahBarPosition(low, topLimit = 290f, fallbackBottom = 2200f, gap = 24f, window, bar)
+        assertTrue(above.y + bar.height <= 1500, "room above: above the selection (bottom ${above.y + bar.height})")
+        val wide = ayahBarPosition(low.copy(left = 900f, right = 1080f), 290f, 2200f, 24f, window, bar)
+        assertTrue(wide.x >= 24 && wide.x + bar.width <= window.width - 24, "kept on screen")
+        val elsewhere = ayahBarPosition(null, 290f, 2200f, 24f, window, bar)
+        assertEquals(2200 - 150 - 24, elsewhere.y, "selection on another page: at the page's foot")
+    }
+}

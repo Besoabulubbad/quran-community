@@ -8,7 +8,6 @@ import app.qurancommunity.core.domain.Passage
 import app.qurancommunity.core.localization.AppFormatter
 import app.qurancommunity.feature.mushaf.resources.Res
 import app.qurancommunity.feature.mushaf.resources.reader_copy
-import app.qurancommunity.feature.mushaf.resources.reader_range_hint
 import app.qurancommunity.feature.mushaf.resources.reader_range_ref
 import app.qurancommunity.feature.mushaf.resources.reader_range_title
 import app.qurancommunity.feature.mushaf.resources.reader_range_title_across
@@ -23,7 +22,7 @@ import org.jetbrains.compose.resources.stringResource
  * one ayah and says how to extend it.
  */
 @Composable
-internal fun RangeSheet(passage: Passage, waiting: Boolean, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+internal fun RangeSheet(passage: Passage, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
     val from = passage.from
     val to = passage.to
     val first = passage.names.getValue(from.surah)
@@ -40,13 +39,7 @@ internal fun RangeSheet(passage: Passage, waiting: Boolean, format: AppFormatter
             format.digits(to.ayah),
         )
     }
-    val reference = when {
-        from == to -> stringResource(Res.string.reader_share_ref, first, format.digits(from.ayah))
-        from.surah == to.surah ->
-            stringResource(Res.string.reader_range_ref, first, format.digits(from.ayah), format.digits(to.ayah))
-        else -> title
-    }
-    val text = passage.ayahs.joinToString(" ") { ayah -> ayah.words.joinToString(" ") { it.text } } + "\n" + reference
+    val text = passageText(passage, format)
     AyahSheet(
         title = title,
         actions = listOf(
@@ -54,6 +47,26 @@ internal fun RangeSheet(passage: Passage, waiting: Boolean, format: AppFormatter
             AyahAction(AppIcon.Copy, stringResource(Res.string.reader_copy), { onIntent(MushafIntent.Copy(text)) }),
         ),
         ask = null,
-        doors = if (waiting) stringResource(Res.string.reader_range_hint) else null,
     )
+}
+
+/** The selected ayahs' words from the text, in order, then their reference: what share and copy carry. */
+@Composable
+internal fun passageText(passage: Passage, format: AppFormatter): String {
+    val from = passage.from
+    val to = passage.to
+    val first = passage.names.getValue(from.surah)
+    val reference = when {
+        from == to -> stringResource(Res.string.reader_share_ref, first, format.digits(from.ayah))
+        from.surah == to.surah ->
+            stringResource(Res.string.reader_range_ref, first, format.digits(from.ayah), format.digits(to.ayah))
+        else -> stringResource(
+            Res.string.reader_range_title_across,
+            first,
+            format.digits(from.ayah),
+            passage.names.getValue(to.surah),
+            format.digits(to.ayah),
+        )
+    }
+    return passage.ayahs.joinToString(" ") { ayah -> ayah.words.joinToString(" ") { it.text } } + "\n" + reference
 }

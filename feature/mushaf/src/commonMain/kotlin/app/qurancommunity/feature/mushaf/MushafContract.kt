@@ -28,19 +28,23 @@ data class MushafUiState(
     val pages: Map<Int, ScreenState<ReaderPage>> = emptyMap(),
     val highlight: AyahKey? = null,
     val failed: Boolean = false,
-    val selected: AyahKey? = null,
+    /**
+     * The selected ayahs, first to last in Mushaf order: a tap selects one ([tapped]); a long press on another extends
+     * the selection from [tapped] to it. The ayah bar acts on all of them.
+     */
+    val selection: AyahSpan? = null,
+    val tapped: AyahKey? = null,
+    /** The tapped ayah's details for «المزيد»; the selection's ayahs for copy and share; whether all are saved. */
     val about: AyahAbout? = null,
+    val passage: Passage? = null,
     val saved: Boolean = false,
+    val moreOpen: Boolean = false,
     val notice: Notice? = null,
     val fonts: Map<Int, PageFont> = emptyMap(),
     val fontsProgress: FontsProgress? = null,
     val askMobileData: Boolean = false,
     val surahNames: SurahNameFont? = null,
     val settingsOpen: Boolean = false,
-    /** Ayahs selected by long presses, first to last in Mushaf order; [anchor] waits for the second press. */
-    val range: AyahSpan? = null,
-    val anchor: AyahKey? = null,
-    val passage: Passage? = null,
     /** The recitation, the playing surah's name for the mini player, and a page to turn to as it moves on. */
     val playback: PlaybackState = PlaybackState(),
     val playingSurah: String? = null,
@@ -82,13 +86,12 @@ sealed interface MushafIntent : UiIntent {
     data object OpenIndex : MushafIntent
     data object OpenSearch : MushafIntent
 
-    /** A word was tapped: its whole ayah is selected and the ayah sheet opens (design v8 C3; word tap is off). */
+    /**
+     * A word was tapped: its whole ayah is selected and the ayah bar shows; tapping inside the selection clears it.
+     */
     data class TapWord(val page: Int, val line: Int, val word: Int) : Selecting
 
-    /**
-     * A long press: the first marks its ayah, the second (on any page) selects every ayah between the two, to copy or
-     * share them together.
-     */
+    /** A long press: the selection extends from the tapped ayah to this one (on any page), every ayah between. */
     data class LongPressWord(val page: Int, val line: Int, val word: Int) : Selecting
 
     /** Choosing ayahs on the page. */
@@ -97,15 +100,21 @@ sealed interface MushafIntent : UiIntent {
     /** The open sheet's actions on the chosen ayah or ayahs. */
     sealed interface SheetAction : MushafIntent
     data object CloseSheet : SheetAction
+
+    /** «المزيد»: the selection's details (its doors, ask in the community) in a sheet. */
+    data class More(val open: Boolean) : SheetAction
     data object ToggleSave : SheetAction
     data class Share(val text: String) : SheetAction
     data class Copy(val text: String) : SheetAction
     data object Ask : SheetAction
     data object NoticeShown : SheetAction
 
-    /** «استمع» (one ayah) or «من هنا» (onwards) from the ayah sheet, and the mini player's controls. */
+    /**
+     * Play on the ayah bar: one ayah selected plays from it onwards; several play exactly those. And the mini player's
+     * controls.
+     */
     sealed interface Listen : MushafIntent
-    data class ListenTo(val key: AyahKey, val onwards: Boolean) : Listen
+    data object PlaySelection : Listen
     data class Player(val control: PlayerControl) : Listen
 
     /** The page turned to follow the recitation. */

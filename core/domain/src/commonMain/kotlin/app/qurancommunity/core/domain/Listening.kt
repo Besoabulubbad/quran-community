@@ -18,8 +18,11 @@ class Listening(private val player: RecitationPlayer, private val quran: QuranRe
     /** «استمع»: this ayah. */
     fun listen(key: AyahKey) = player.playAyah(key)
 
-    /** «من هنا»: from this ayah onwards. */
+    /** From this ayah onwards (play with one ayah selected). */
     fun listenFrom(key: AyahKey) = player.playFrom(key)
+
+    /** Exactly the selected ayahs, [from] to [to], then stop. */
+    fun listenRange(from: AyahKey, to: AyahKey) = player.playRange(from, to)
 
     fun playPause() = if (player.state.value.playing) player.pause() else player.resume()
 

@@ -11,14 +11,24 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextAlign
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.ThemeMode
 import app.qurancommunity.core.designsystem.component.AyahAction
+import app.qurancommunity.core.designsystem.component.AyahBar
+import app.qurancommunity.core.designsystem.component.AyahBarAction
+import app.qurancommunity.core.designsystem.component.AyahBarPopup
 import app.qurancommunity.core.designsystem.component.AyahSheet
 import app.qurancommunity.core.designsystem.component.BandMark
 import app.qurancommunity.core.designsystem.component.Button
@@ -80,7 +90,6 @@ import app.qurancommunity.feature.mushaf.resources.reader_fonts_now
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_progress
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_title
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_wifi
-import app.qurancommunity.feature.mushaf.resources.reader_from_here
 import app.qurancommunity.feature.mushaf.resources.reader_hizb
 import app.qurancommunity.feature.mushaf.resources.reader_index
 import app.qurancommunity.feature.mushaf.resources.reader_juz
@@ -88,6 +97,7 @@ import app.qurancommunity.feature.mushaf.resources.reader_listen
 import app.qurancommunity.feature.mushaf.resources.reader_listening_unavailable
 import app.qurancommunity.feature.mushaf.resources.reader_meccan
 import app.qurancommunity.feature.mushaf.resources.reader_medinan
+import app.qurancommunity.feature.mushaf.resources.reader_more
 import app.qurancommunity.feature.mushaf.resources.reader_next
 import app.qurancommunity.feature.mushaf.resources.reader_notice_copied
 import app.qurancommunity.feature.mushaf.resources.reader_notice_copied_many
@@ -167,21 +177,19 @@ private fun ReaderContent(
         ) {
             ReadingSettingsSheet(state.look, format) { onIntent(MushafIntent.Choose(it)) }
         }
+        // «المزيد»: the selection's details: one ayah's doors and «اسأل عنها في المجتمع», or a range's title.
         ModalSheet(
-            visible = state.selected != null && state.about != null,
-            onDismiss = { onIntent(MushafIntent.CloseSheet) },
+            visible = state.moreOpen && state.passage != null,
+            onDismiss = { onIntent(MushafIntent.More(open = false)) },
             reducedMotion = reducedMotion,
-            scrim = false, // the page stays live: tapping another ayah moves the selection
         ) {
-            state.about?.let { about -> Sheet(about, state.saved, format, onIntent) }
-        }
-        ModalSheet(
-            visible = state.range != null && state.passage != null,
-            onDismiss = { onIntent(MushafIntent.CloseSheet) },
-            reducedMotion = reducedMotion,
-            scrim = false, // the page stays live: a long press on another ayah ends the range
-        ) {
-            state.passage?.let { passage -> RangeSheet(passage, waiting = state.anchor != null, format, onIntent) }
+            val passage = state.passage
+            val about = state.about
+            if (passage != null && passage.from == passage.to && about != null) {
+                Sheet(about, state.saved, format, onIntent)
+            } else if (passage != null) {
+                RangeSheet(passage, format, onIntent)
+            }
         }
         ModalSheet(
             visible = state.askMobileData,
@@ -252,7 +260,15 @@ private fun Pages(
         pager.animateScrollToPage(page - 1)
         onIntent(MushafIntent.Followed)
     }
-    HorizontalPager(state = pager, modifier = modifier.fillMaxWidth(), beyondViewportPageCount = 1) { index ->
+    // Where the selection is on each page, and the pages' area, to place the ayah bar beside it.
+    val selectionBounds = remember { mutableStateMapOf<Int, Rect>() }
+    var area by remember { mutableStateOf(Rect.Zero) }
+    if (state.selection != null) SelectionBar(state, selectionBounds[pager.currentPage + 1], area, format, onIntent)
+    HorizontalPager(
+        state = pager,
+        modifier = modifier.fillMaxWidth().onGloballyPositioned { area = it.boundsInRoot() },
+        beyondViewportPageCount = 1,
+    ) { index ->
         val number = index + 1
         val font = state.fonts[number] ?: PageFont.Fallback
         val family = rememberMushafFontFamily(font)
@@ -278,6 +294,9 @@ private fun Pages(
                     onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
                     onWordLongPress = { line, word -> onIntent(MushafIntent.LongPressWord(number, line, word)) },
                     onEmptyTap = { onIntent(MushafIntent.CloseSheet) },
+                    onSelectionBounds = { bounds ->
+                        if (bounds == null) selectionBounds.remove(number) else selectionBounds[number] = bounds
+                    },
                 )
                 is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
                 ScreenState.Loading, ScreenState.Empty, null -> Unit
@@ -287,8 +306,7 @@ private fun Pages(
 }
 
 /** Whether an ayah is lit as selected: the tapped one, or one in the long-pressed range. */
-private fun selection(state: MushafUiState): (AyahKey) -> Boolean =
-    { key -> key == state.selected || state.range?.contains(key) == true }
+private fun selection(state: MushafUiState): (AyahKey) -> Boolean = { key -> state.selection?.contains(key) == true }
 
 /** The page's lines for the printed page: the surah bands, the basmala, and the words (the arrival verse lit). */
 @Composable
@@ -350,17 +368,6 @@ private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onInte
     AyahSheet(
         title = stringResource(Res.string.reader_sheet_title, about.surahName, format.digits(key.ayah)),
         actions = listOf(
-            AyahAction(
-                AppIcon.Play,
-                stringResource(Res.string.reader_listen),
-                { onIntent(MushafIntent.ListenTo(key, onwards = false)) },
-                primary = true,
-            ),
-            AyahAction(
-                AppIcon.PlayFromHere,
-                stringResource(Res.string.reader_from_here),
-                { onIntent(MushafIntent.ListenTo(key, onwards = true)) },
-            ),
             AyahAction(
                 icon = if (saved) AppIcon.Saved else AppIcon.Save,
                 label = stringResource(if (saved) Res.string.reader_saved else Res.string.reader_save),
@@ -506,6 +513,54 @@ private fun Player(state: MushafUiState, format: AppFormatter, onIntent: (Mushaf
 private const val SPEED_FAST = 1.25f
 private const val SPEED_FASTER = 1.5f
 private const val SPEED_SLOW = 0.75f
+
+/**
+ * The ayah bar beside the selection (owner, 2026-12-04): play (from the ayah onwards, or exactly the selected ayahs),
+ * save, share, copy and «المزيد». Above the selection, or below it near the page's top; at the page's foot when the
+ * selection is on another page.
+ */
+@Composable
+private fun SelectionBar(
+    state: MushafUiState,
+    anchor: Rect?,
+    area: Rect,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+) {
+    val passage = state.passage
+    val text = passage?.let { passageText(it, format) }
+    AyahBarPopup(
+        anchor = anchor,
+        topLimit = area.top,
+        fallbackBottom = area.bottom,
+        onDismiss = { onIntent(MushafIntent.CloseSheet) },
+    ) {
+        AyahBar(
+            play = AyahBarAction(AppIcon.Play, stringResource(Res.string.reader_listen)) {
+                onIntent(MushafIntent.PlaySelection)
+            },
+            actions = listOfNotNull(
+                AyahBarAction(
+                    if (state.saved) AppIcon.Saved else AppIcon.Save,
+                    stringResource(if (state.saved) Res.string.reader_saved else Res.string.reader_save),
+                ) { onIntent(MushafIntent.ToggleSave) },
+                text?.let { shared ->
+                    AyahBarAction(AppIcon.Share, stringResource(Res.string.reader_share)) {
+                        onIntent(MushafIntent.Share(shared))
+                    }
+                },
+                text?.let { copied ->
+                    AyahBarAction(AppIcon.Copy, stringResource(Res.string.reader_copy)) {
+                        onIntent(MushafIntent.Copy(copied))
+                    }
+                },
+                AyahBarAction(AppIcon.More, stringResource(Res.string.reader_more)) {
+                    onIntent(MushafIntent.More(open = true))
+                },
+            ),
+        )
+    }
+}
 
 /** «الجزء ٢٩ ، الحزب ٥٧ ، الربع ١». */
 @Composable

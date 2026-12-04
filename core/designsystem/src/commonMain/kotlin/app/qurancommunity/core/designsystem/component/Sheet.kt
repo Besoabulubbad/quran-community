@@ -125,6 +125,9 @@ fun ModalSheet(
     }
 }
 
+/** One action of the [AyahBar]: its icon and what it says aloud. */
+data class AyahBarAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)
+
 /** One action of the [AyahSheet]: its icon, its label and what it does. */
 data class AyahAction(val icon: AppIcon, val label: String, val onClick: () -> Unit, val primary: Boolean = false)
 
