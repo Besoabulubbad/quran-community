@@ -2,7 +2,9 @@
   "name": "qurancommunity-functions",
   "private": true,
   "type": "module",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "main": "lib/index.js",
   "scripts": {
     "build": "tsc",
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@types/node": "22.15.30",
+    "firebase-tools": "15.38.1",
     "typescript": "5.9.3"
   }
 }
