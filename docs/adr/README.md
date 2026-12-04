@@ -41,6 +41,7 @@ Design and content decisions made with the designer live in [`design/DECISIONS.m
 | [0022](0022-design-v8.md) | Design v8: the owner review of 2 December, the search engine, and the community rules | accepted | 2026-12-02 |
 | [0023](0023-reading-settings-mushaf-styles.md) | Reading settings: the Mushaf in QPC V2 or V4 (plain or tajweed), margins and page theme | accepted | 2026-12-04 |
 | [0024](0024-recitation-playback-media3.md) | Recitation playback: Media3 behind a media session on Android, AVPlayer on iOS | accepted | 2026-12-04 |
+| [0025](0025-recitation-timings-from-qul.md) | علي جابر's ayah timings from QUL, not Quran Foundation | accepted | 2026-12-04 |
 
 ## How these were decided
 

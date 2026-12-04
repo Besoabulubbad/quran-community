@@ -59,6 +59,22 @@ test("a surah's recitation comes with its ayahs and words, the secret only in th
   assert.ok(!JSON.stringify(content.headers).includes("secret"), "the secret never goes to the content API");
 });
 
+test("timings made for the very same file replace Quran Foundation's; for another file they are not used", async () => {
+  const qf = quranFoundation();
+  const tokens = new TokenCache("id", "secret", PRELIVE, qf.fetcher);
+  const corrected = {
+    "1": { audioUrl: "https://download.quranicaudio.com/qdc/ali_jaber/1.mp3", ayahs: [[5884, 13407], [13407, 21520]] as [number, number][] },
+  };
+  const fixed = await chapterRecitation({ tokens, env: PRELIVE, fetcher: qf.fetcher, corrected }, ALI_JABER, 1);
+  assert.deepEqual(fixed.ayahs, [
+    { key: "1:1", from: 5884, to: 13407, words: [] },
+    { key: "1:2", from: 13407, to: 21520, words: [] },
+  ]);
+  const other = { "1": { ...corrected["1"], audioUrl: "https://elsewhere/1.mp3" } };
+  const kept = await chapterRecitation({ tokens, env: PRELIVE, fetcher: qf.fetcher, corrected: other }, ALI_JABER, 1);
+  assert.equal(kept.ayahs[0].from, 0, "Quran Foundation's timings when the file differs");
+});
+
 test("the token is kept for its hour and renewed after a 401", async () => {
   const qf = quranFoundation([200, 401, 200]);
   let now = 0;

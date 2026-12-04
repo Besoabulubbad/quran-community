@@ -8,7 +8,9 @@
  */
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
+import aliJaber from "./timings/ali-jaber.json" with { type: "json" };
 import {
+  type CorrectedTimings,
   ALI_JABER,
   PRODUCTION,
   ProxyError,
@@ -38,7 +40,8 @@ export const recitation = onCall(
     const surah = Number((request.data as { surah?: unknown } | undefined)?.surah);
     tokens ??= new TokenCache(clientId.value(), clientSecret.value(), ENVIRONMENT, fetch, SCOPE);
     try {
-      return await chapterRecitation({ tokens, env: ENVIRONMENT, fetcher: fetch }, ALI_JABER, surah);
+      const corrected: CorrectedTimings = aliJaber;
+      return await chapterRecitation({ tokens, env: ENVIRONMENT, fetcher: fetch, corrected }, ALI_JABER, surah);
     } catch (error) {
       if (error instanceof ProxyError) {
         const code = error.status === 400 ? "invalid-argument" : error.status === 404 ? "not-found" : "unavailable";
