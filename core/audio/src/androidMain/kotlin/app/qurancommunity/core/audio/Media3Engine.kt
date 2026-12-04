@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.koin.core.module.Module
@@ -46,9 +47,16 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
             .setUri(url)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
             .build()
-        controller().run {
-            setMediaItem(item)
-            prepare()
+        val player = controller()
+        player.setMediaItem(item)
+        player.prepare()
+        // A seek sent while the file is still opening is lost (the files begin with a large cover image): wait until
+        // it is ready and seekable.
+        var waited = 0L
+        fun open() = player.playbackState == Player.STATE_READY && player.isCurrentMediaItemSeekable
+        while (waited < OPEN_MAX_MS && !open()) {
+            delay(OPEN_POLL_MS)
+            waited += OPEN_POLL_MS
         }
     }
 
@@ -64,7 +72,8 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
         val player = controller()
         EnginePosition(
             ms = player.currentPosition,
-            playing = player.isPlaying,
+            // The wish to play: true while buffering after a seek, so the controls do not flicker to "paused".
+            playing = player.playWhenReady,
             ended = player.playbackState == Player.STATE_ENDED,
         )
     }
@@ -72,6 +81,11 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
     override suspend fun stop() = onMain { controller?.stop() ?: Unit }
 
     private suspend fun <T> onMain(block: suspend () -> T): T = withContext(Dispatchers.Main) { block() }
+
+    private companion object {
+        const val OPEN_MAX_MS = 20_000L
+        const val OPEN_POLL_MS = 50L
+    }
 }
 
 internal actual val audioEngineModule: Module = module {

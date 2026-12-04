@@ -21,7 +21,10 @@ interface RecitationSource {
     suspend fun surah(surah: Int): AppResult<SurahRecitation>
 }
 
-/** Where the engine is in the loaded file. */
+/**
+ * Where the engine is in the loaded file. [playing] is the wish to play (it stays true while buffering after a seek);
+ * [ended] when the file has run out.
+ */
 data class EnginePosition(val ms: Long, val playing: Boolean, val ended: Boolean)
 
 /**
@@ -29,6 +32,7 @@ data class EnginePosition(val ms: Long, val playing: Boolean, val ended: Boolean
  * ADR 0024), AVPlayer on iOS. It plays one file at a time; [RecitationPlayer] decides what and where.
  */
 interface AudioEngine {
+    /** Opens [url] and returns once it can be sought (a seek sent before that would be lost). */
     suspend fun load(url: String, title: String)
     suspend fun play()
     suspend fun pause()
@@ -67,14 +71,25 @@ class RecitationPlayer(
         playback.update { it.copy(playing = false) }
     }
 
+    /**
+     * Plays on. When the play had finished («استمع» reached its ayah's end), it starts that ayah again rather than
+     * running on unfollowed into the next one.
+     */
     fun resume() {
-        if (playback.value.scope == null) return
+        val play = playback.value.scope ?: return
+        if (job?.isActive != true) {
+            val at = playback.value.current ?: play.start
+            start(if (play is PlayScope.Ayah) PlayScope.Ayah(at) else PlayScope.FromHere(at))
+            return
+        }
         scope.launch { engine.play() }
         playback.update { it.copy(playing = true) }
     }
 
     fun stop() {
         job?.cancel()
+        // The engine is emptied, so the next play loads its surah again.
+        loaded = null
         scope.launch { engine.stop() }
         playback.value = PlaybackState(speed = playback.value.speed, repeat = playback.value.repeat)
     }
@@ -89,14 +104,19 @@ class RecitationPlayer(
         it.copy(repeat = RecitationRepeat.entries[(it.repeat.ordinal + 1) % RecitationRepeat.entries.size])
     }
 
-    /** The next or previous ayah in the playing surah (the first or last ayah keeps its place). */
+    /**
+     * The next or previous ayah. Past a surah's last ayah, the next surah's first; before a surah's first ayah, it
+     * stays (the previous surah's last ayah would need its file first).
+     */
     fun skip(forward: Boolean) {
         val surah = loaded
         val current = playback.value.current
         val playing = playback.value.scope
         if (surah == null || current == null || playing == null) return
         val index = surah.ayahs.indexOfFirst { it.key == current }
-        val target = surah.ayahs.getOrNull(if (forward) index + 1 else index - 1)?.key ?: return
+        val target = surah.ayahs.getOrNull(if (forward) index + 1 else index - 1)?.key
+            ?: AyahKey(surah.surah + 1, 1).takeIf { forward && surah.surah < LAST_SURAH }
+            ?: return
         start(if (playing is PlayScope.Ayah) PlayScope.Ayah(target) else PlayScope.FromHere(target))
     }
 
@@ -106,8 +126,8 @@ class RecitationPlayer(
         job = scope.launch {
             val surah = load(play.start.surah) ?: return@launch
             val timing = surah.timing(play.start) ?: return@launch fail()
-            engine.seekTo(timing.fromMs)
             engine.setSpeed(playback.value.speed)
+            seek(timing.fromMs)
             engine.play()
             playback.update { it.copy(loading = false, playing = true) }
             follow(play)
@@ -129,6 +149,21 @@ class RecitationPlayer(
         }
     }
 
+    /**
+     * Seeks and waits until the engine reports being there, so a position read before the seek lands (the old place)
+     * is never taken for the new one: it would light the wrong ayah or end the play at once.
+     */
+    private suspend fun seek(toMs: Long) {
+        engine.seekTo(toMs)
+        var waited = 0L
+        while (waited < SETTLE_MAX_MS) {
+            val at = engine.position().ms
+            if (at in toMs - SETTLE_SLACK_MS..toMs + SETTLE_AHEAD_MS) return
+            delay(tickMs)
+            waited += tickMs
+        }
+    }
+
     private fun fail() {
         playback.update { it.copy(loading = false, playing = false, failed = true) }
     }
@@ -144,7 +179,7 @@ class RecitationPlayer(
                 continue
             }
             when (val step = step(play, surah, at)) {
-                is Step.Again -> engine.seekTo(step.fromMs)
+                is Step.Again -> seek(step.fromMs)
                 Step.Done -> {
                     engine.pause()
                     playback.update { it.copy(playing = false, current = play.start) }
@@ -192,7 +227,7 @@ class RecitationPlayer(
         }
         val next = if (again) ended else load(ended.surah + 1) ?: return null
         val first = next.ayahs.first()
-        engine.seekTo(first.fromMs)
+        seek(first.fromMs)
         engine.play()
         playback.update { it.copy(current = first.key, playing = true) }
         return next
@@ -201,5 +236,10 @@ class RecitationPlayer(
     private companion object {
         const val TICK_MS = 100L
         const val LAST_SURAH = 114
+
+        /** How long to wait for a seek to land, and how far from the target counts as landed. */
+        const val SETTLE_MAX_MS = 3_000L
+        const val SETTLE_SLACK_MS = 300L
+        const val SETTLE_AHEAD_MS = 1_500L
     }
 }

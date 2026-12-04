@@ -187,24 +187,46 @@ class MushafViewModelTest {
         }
     }
 
+    /** Here each ayah of surah 2 is on the page of its number, so following the recitation turns pages. */
+    private val pagedQuran = object : QuranReader by quran {
+        override suspend fun position(key: AyahKey) =
+            AppResult.Success(AyahPosition(key, key.ayah, 2, 3, 1, false))
+    }
+
     private fun TestScope.listening(failing: Boolean = false) =
-        Listening(RecitationPlayer(Recitations(failing), Engine(), backgroundScope, tickMs = 100), quran)
+        Listening(RecitationPlayer(Recitations(failing), Engine(), backgroundScope, tickMs = 100), pagedQuran)
 
     @Test
-    fun listening_from_the_sheet_plays_shows_the_mini_player_and_turns_to_the_ayah() = runAppTest {
-        val model = model(MushafKey(page = 41), Reading(), listening = listening())
+    fun listening_from_the_sheet_plays_and_the_reader_follows_while_on_the_recited_page() = runAppTest {
+        val listening = listening()
+        val model = model(MushafKey(page = 40), Reading(), listening = listening)
         testScheduler.advanceUntilIdle()
-        model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
-        model.onIntent(MushafIntent.ListenTo(AyahKey(2, 41), onwards = true))
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        model.onIntent(MushafIntent.ListenTo(AyahKey(2, 40), onwards = true))
         runCurrent()
         val state = model.state.value
         assertNull(state.selected, "the sheet closes")
         assertEquals(true, state.playback.active)
-        assertEquals(AyahKey(2, 41), state.playback.current)
+        assertEquals(AyahKey(2, 40), state.playback.current)
         assertEquals("البقرة", state.playingSurah)
-        assertEquals(40, state.follow, "the ayah's page (every ayah is on page 40 here)")
+        assertNull(state.follow, "already on the page")
+
+        model.onIntent(MushafIntent.Player(PlayerControl.Next))
+        runCurrent()
+        assertEquals(41, model.state.value.follow, "the next ayah is on the next page: the reader turns")
         model.onIntent(MushafIntent.Followed)
-        assertNull(model.state.value.follow)
+        model.onIntent(MushafIntent.Shown(41, turned = true))
+        runCurrent()
+
+        model.onIntent(MushafIntent.Shown(60, turned = true)) // the reader turns away
+        model.onIntent(MushafIntent.Player(PlayerControl.Next))
+        runCurrent()
+        assertNull(model.state.value.follow, "turned away: the reader stays where it is")
+
+        val elsewhere = model(MushafKey(page = 90), Reading(), listening = listening)
+        testScheduler.advanceUntilIdle()
+        assertNull(elsewhere.state.value.follow, "a reader opened elsewhere is not pulled back to the recitation")
+        assertEquals(90, elsewhere.state.value.current)
 
         model.onIntent(MushafIntent.Player(PlayerControl.PlayPause))
         runCurrent()
