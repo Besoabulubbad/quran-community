@@ -6,6 +6,7 @@ import app.qurancommunity.core.domain.PlaceWords
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.feature.mushaf.MushafViewModel
 import app.qurancommunity.feature.quranhub.SearchViewModel
+import kotlinx.coroutines.CoroutineScope
 import org.koin.dsl.module
 import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
@@ -20,7 +21,8 @@ class AppModulesTest {
         // The application Context is registered by app:android at start-up, not by a module.
         module { includes(appModules) }.verify(
             // Analytics takes its initial consent as a defaulted enum, not a definition.
-            extraTypes = listOf(Context::class, AnalyticsConsent::class),
+            // The recitation player is given its own scope and tick by its module, not by definitions.
+            extraTypes = listOf(Context::class, AnalyticsConsent::class, CoroutineScope::class, Long::class),
             // Search takes its query and the place words from its route (parametersOf).
             injections = injectedParameters(
                 definition<SearchViewModel>(String::class, PlaceWords::class),
