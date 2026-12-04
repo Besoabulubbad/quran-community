@@ -31,11 +31,18 @@ class RecitationPlayerTest {
     /** An engine whose position the test moves; it plays to the end of a 30 s file. */
     private class Engine : AudioEngine {
         var loaded: String? = null
+        var loads = 0
+
+        /** A seek that lands only after [lag] position reads, as a real engine may report the old place first. */
+        var lag = 0
+        private var pendingSeek: Long? = null
+        private var reads = 0
         var ms = 0L
         var playing = false
         var speed = 1f
         override suspend fun load(url: String, title: String) {
             loaded = url
+            loads++
             ms = 0
         }
         override suspend fun play() {
@@ -45,12 +52,15 @@ class RecitationPlayerTest {
             playing = false
         }
         override suspend fun seekTo(ms: Long) {
-            this.ms = ms
+            if (lag == 0) this.ms = ms else pendingSeek = ms.also { reads = 0 }
         }
         override suspend fun setSpeed(speed: Float) {
             this.speed = speed
         }
-        override suspend fun position() = EnginePosition(ms, playing, ended = ms >= THIRTY_S)
+        override suspend fun position(): EnginePosition {
+            pendingSeek?.let { target -> if (++reads > lag) ms = target.also { pendingSeek = null } }
+            return EnginePosition(ms, playing, ended = ms >= THIRTY_S)
+        }
         override suspend fun stop() {
             playing = false
         }
@@ -139,6 +149,67 @@ class RecitationPlayerTest {
         player.stop()
         runCurrent()
         assertEquals(false, player.state.value.active)
+    }
+
+    @Test
+    fun a_seek_that_lands_late_is_waited_for_so_the_play_does_not_end_at_once() = runAppTest {
+        val engine = Engine().apply { ms = 25_000 } // the old place, inside the third ayah
+        val player = player(Source(), engine)
+        player.playAyah(AyahKey(2, 1))
+        runCurrent()
+        engine.ms = 25_000
+        engine.lag = 3
+        player.playAyah(AyahKey(2, 1))
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(true, engine.playing, "the stale position was not taken for the ayah's end")
+        assertEquals(AyahKey(2, 1), player.state.value.current)
+    }
+
+    @Test
+    fun after_stop_a_new_play_loads_its_surah_again() = runAppTest {
+        val engine = Engine()
+        val player = player(Source(), engine)
+        player.playFrom(AyahKey(2, 1))
+        runCurrent()
+        player.stop()
+        runCurrent()
+        player.playFrom(AyahKey(2, 2))
+        runCurrent()
+        assertEquals(2, engine.loads, "the stopped engine is loaded again")
+        assertEquals(true, engine.playing)
+        assertEquals(TEN_S, engine.ms)
+    }
+
+    @Test
+    fun play_after_one_ayah_ended_plays_that_ayah_again_and_is_followed() = runAppTest {
+        val engine = Engine()
+        val player = player(Source(), engine)
+        player.playAyah(AyahKey(2, 2))
+        runCurrent()
+        at(engine, TWENTY_S)
+        assertEquals(false, engine.playing)
+        player.resume()
+        runCurrent()
+        assertEquals(TEN_S, engine.ms, "back to the ayah's start")
+        at(engine, TWENTY_S)
+        assertEquals(false, engine.playing, "and it stops at its end again")
+    }
+
+    @Test
+    fun next_after_a_surahs_last_ayah_goes_to_the_next_surah() = runAppTest {
+        val engine = Engine()
+        val source = Source()
+        val player = player(source, engine)
+        player.playFrom(AyahKey(2, 3))
+        runCurrent()
+        player.skip(forward = true)
+        runCurrent()
+        assertEquals(AyahKey(3, 1), player.state.value.current)
+        assertEquals("https://audio/3.mp3", engine.loaded)
+        player.skip(forward = false)
+        runCurrent()
+        assertEquals(AyahKey(3, 1), player.state.value.current, "before a surah's first ayah it stays")
     }
 
     @Test

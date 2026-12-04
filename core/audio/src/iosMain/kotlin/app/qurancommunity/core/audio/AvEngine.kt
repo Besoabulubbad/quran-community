@@ -1,6 +1,8 @@
 package app.qurancommunity.core.audio
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.readValue
+import kotlinx.coroutines.delay
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import platform.AVFAudio.AVAudioSession
@@ -8,6 +10,7 @@ import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
@@ -15,8 +18,10 @@ import platform.AVFoundation.pause
 import platform.AVFoundation.playImmediatelyAtRate
 import platform.AVFoundation.rate
 import platform.AVFoundation.seekToTime
+import platform.AVFoundation.status
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
+import platform.CoreMedia.kCMTimeZero
 import platform.Foundation.NSURL
 
 /**
@@ -35,7 +40,14 @@ internal class AvEngine : AudioEngine {
             setActive(true, error = null)
         }
         val address = checkNotNull(NSURL.URLWithString(url)) { "Not a URL: $url" }
-        player = AVPlayer(playerItem = AVPlayerItem(uRL = address))
+        val item = AVPlayerItem(uRL = address)
+        player = AVPlayer(playerItem = item)
+        // Seeks sent before the item is ready are not reliable: wait until it can play.
+        var waited = 0L
+        while (waited < OPEN_MAX_MS && item.status != AVPlayerItemStatusReadyToPlay) {
+            delay(OPEN_POLL_MS)
+            waited += OPEN_POLL_MS
+        }
     }
 
     override suspend fun play() {
@@ -47,7 +59,9 @@ internal class AvEngine : AudioEngine {
     }
 
     override suspend fun seekTo(ms: Long) {
-        player?.seekToTime(CMTimeMake(value = ms, timescale = MILLIS))
+        // Exact, not the nearest convenient frame: an ayah must start where its timing says.
+        val exact = kCMTimeZero.readValue()
+        player?.seekToTime(CMTimeMake(value = ms, timescale = MILLIS), toleranceBefore = exact, toleranceAfter = exact)
     }
 
     override suspend fun setSpeed(speed: Float) {
@@ -70,6 +84,8 @@ internal class AvEngine : AudioEngine {
 
     private companion object {
         const val MILLIS = 1000
+        const val OPEN_MAX_MS = 20_000L
+        const val OPEN_POLL_MS = 50L
     }
 }
 

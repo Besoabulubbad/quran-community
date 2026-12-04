@@ -19,8 +19,10 @@ kotlin {
             api(libs.media3.session) // PlaybackService is a MediaSessionService
             implementation(libs.guava) // MediaController.Builder.buildAsync returns a ListenableFuture
             implementation(libs.media3.common)
+            implementation(libs.media3.extractor) // exact seeking in constant-bitrate MP3
             implementation(libs.androidx.core)
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.ktor.utils) // IOException, caught when there is no connection
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

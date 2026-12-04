@@ -85,8 +85,9 @@ class MushafViewModel(
     }
 
     /**
-     * The recitation moved: the mini player shows it, its ayah is lit, and the reader turns to its page. A recitation
-     * that could not be fetched says listening is not available yet, and the player is cleared.
+     * The recitation moved: the mini player shows it and its ayah is lit. The reader turns with it only while the
+     * reader is on the page being recited (following along); a reader opened elsewhere, or turned away, stays where
+     * it is. A recitation that could not be fetched says listening is not available yet, and the player is cleared.
      */
     private fun played(playback: PlaybackState) {
         val before = currentState.playback
@@ -103,7 +104,8 @@ class MushafViewModel(
                 listening.surahName(current.surah)?.let { name -> setState { copy(playingSurah = name) } }
             }
             val page = listening.pageOf(current)
-            if (page != null && page != currentState.current) setState { copy(follow = page) }
+            val following = before.current?.let { listening.pageOf(it) } == currentState.current
+            if (page != null && following && page != currentState.current) setState { copy(follow = page) }
         }
     }
 
