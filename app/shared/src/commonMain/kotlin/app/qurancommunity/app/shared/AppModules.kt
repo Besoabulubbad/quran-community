@@ -4,6 +4,7 @@ import app.qurancommunity.core.analytics.Analytics
 import app.qurancommunity.core.analytics.AnalyticsSink
 import app.qurancommunity.core.analytics.NoAnalyticsSink
 import app.qurancommunity.core.astronomy.astronomyModule
+import app.qurancommunity.core.audio.audioModule
 import app.qurancommunity.core.common.AppClock
 import app.qurancommunity.core.common.DefaultDispatcherProvider
 import app.qurancommunity.core.common.DispatcherProvider
@@ -35,6 +36,7 @@ val appModules: List<Module> = listOf(
     appModule,
     platformModule,
     quranModule,
+    audioModule,
     astronomyModule,
     databaseModule,
     dataModule,

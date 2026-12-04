@@ -25,6 +25,7 @@ kotlin {
             implementation(project(":core:platform"))
             implementation(project(":core:analytics"))
             implementation(project(":core:quran"))
+            implementation(project(":core:audio")) // the recitation player (ADR 0007, 0024)
             implementation(project(":core:astronomy"))
             implementation(project(":core:database"))
             implementation(project(":core:data"))
