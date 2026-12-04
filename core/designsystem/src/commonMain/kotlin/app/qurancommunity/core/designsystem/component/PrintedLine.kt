@@ -16,6 +16,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -30,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -104,7 +109,13 @@ fun PrintedPage(
     onWordTap: ((line: Int, word: Int) -> Unit)? = null,
     onWordLongPress: ((line: Int, word: Int) -> Unit)? = null,
     onEmptyTap: (() -> Unit)? = null,
+    /** Where the selected words are on screen (root coordinates), or null when none are on this page. */
+    onSelectionBounds: ((Rect?) -> Unit)? = null,
 ) {
+    // Each line's selected band; their union is the selection's bounds.
+    val bands = remember { mutableStateMapOf<Int, Rect>() }
+    val union by remember { derivedStateOf { bands.values.reduceOrNull(::cover) } }
+    LaunchedEffect(union) { onSelectionBounds?.invoke(union) }
     val quran = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
     // The page's own font draws its words (glyph codes); the basmala and the bands stay in the bundled fonts, since a
     // page font holds only that page's word glyphs (ADR 0013).
@@ -134,6 +145,7 @@ fun PrintedPage(
                     val tap = WordTaps(
                         onTap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } },
                         onLongPress = onWordLongPress?.let { pressed -> { word: Int -> pressed(index, word) } },
+                        onBand = { band -> if (band == null) bands.remove(index) else bands[index] = band },
                     )
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         PageLine(line, fitted, slot, surahNames, tap)
@@ -194,6 +206,10 @@ private fun fit(
     )
 }
 
+/** The smallest rectangle covering [a] and [b]. */
+private fun cover(a: Rect, b: Rect) =
+    Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+
 /** The page's type after fitting: the words', the basmala's, and one line's height in pixels. */
 private class Fitted(val words: TextStyle, val basmala: TextStyle, val lineHeight: Float)
 
@@ -201,7 +217,12 @@ private class Fitted(val words: TextStyle, val basmala: TextStyle, val lineHeigh
 private const val BASMALA_WIDTH_SHARE = 0.5f
 
 /** What a word does when tapped or long-pressed (the reader selects its ayah, or starts or ends a range). */
-private class WordTaps(val onTap: ((word: Int) -> Unit)? = null, val onLongPress: ((word: Int) -> Unit)? = null)
+private class WordTaps(
+    val onTap: ((word: Int) -> Unit)? = null,
+    val onLongPress: ((word: Int) -> Unit)? = null,
+    /** The line's selected band in root coordinates, or null when nothing on it is selected. */
+    val onBand: (Rect?) -> Unit = {},
+)
 
 /**
  * A line of words. The [PrintedLine.Words.selected] words are lit as one band on `selection`, from the first to the
@@ -225,8 +246,20 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, taps: WordTaps)
             )
         }
     }
+    val reportBand = Modifier.onGloballyPositioned { coordinates ->
+        val lit = line.selected.mapNotNull { spans[it] }
+        taps.onBand(
+            if (lit.isEmpty()) {
+                null
+            } else {
+                val start = coordinates.localToRoot(Offset(lit.minOf { it.first }, 0f))
+                val end = coordinates.localToRoot(Offset(lit.maxOf { it.second }, coordinates.size.height.toFloat()))
+                Rect(minOf(start.x, end.x), start.y, maxOf(start.x, end.x), end.y)
+            },
+        )
+    }
     Row(
-        modifier = Modifier.fillMaxWidth().then(band),
+        modifier = Modifier.fillMaxWidth().then(band).then(reportBand),
         horizontalArrangement = if (line.centered) {
             Arrangement.spacedBy(Space.s4, Alignment.CenterHorizontally)
         } else {

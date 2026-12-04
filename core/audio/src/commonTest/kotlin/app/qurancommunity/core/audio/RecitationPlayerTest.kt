@@ -213,6 +213,38 @@ class RecitationPlayerTest {
     }
 
     @Test
+    fun a_range_plays_exactly_its_ayahs_and_stops_after_the_last() = runAppTest {
+        val engine = Engine()
+        val player = player(Source(), engine)
+        player.playRange(AyahKey(2, 1), AyahKey(2, 2))
+        runCurrent()
+        assertEquals(0L, engine.ms)
+        at(engine, 12_000)
+        assertEquals(AyahKey(2, 2), player.state.value.current)
+        assertEquals(true, engine.playing, "still inside the range")
+        at(engine, TWENTY_S)
+        assertEquals(false, engine.playing, "stops at the range's last ayah")
+        player.skip(forward = true)
+        runCurrent()
+        assertEquals(AyahKey(2, 2), player.state.value.current, "nothing to skip to past the range")
+    }
+
+    @Test
+    fun a_range_across_surahs_goes_on_into_the_next_surah_and_stops_inside_it() = runAppTest {
+        val engine = Engine()
+        val source = Source()
+        val player = player(source, engine)
+        player.playRange(AyahKey(2, 3), AyahKey(3, 1))
+        runCurrent()
+        at(engine, THIRTY_S)
+        runCurrent()
+        assertEquals("https://audio/3.mp3", engine.loaded)
+        assertEquals(AyahKey(3, 1), player.state.value.current)
+        at(engine, TEN_S)
+        assertEquals(false, engine.playing, "stops at 3:1's end")
+    }
+
+    @Test
     fun a_recitation_that_cannot_be_fetched_says_so() = runAppTest {
         val player = player(Source(failing = true), Engine())
         player.playAyah(AyahKey(1, 1))

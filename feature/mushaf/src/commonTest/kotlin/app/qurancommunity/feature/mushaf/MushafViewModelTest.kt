@@ -32,6 +32,7 @@ import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.MushafPosition
 import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.PlayScope
 import app.qurancommunity.core.model.QuranWord
 import app.qurancommunity.core.model.RevelationPlace
 import app.qurancommunity.core.model.RootUsage
@@ -197,15 +198,16 @@ class MushafViewModelTest {
         Listening(RecitationPlayer(Recitations(failing), Engine(), backgroundScope, tickMs = 100), pagedQuran)
 
     @Test
-    fun listening_from_the_sheet_plays_and_the_reader_follows_while_on_the_recited_page() = runAppTest {
+    fun play_on_one_selected_ayah_plays_onwards_and_the_reader_follows_while_on_the_recited_page() = runAppTest {
         val listening = listening()
         val model = model(MushafKey(page = 40), Reading(), listening = listening)
         testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
-        model.onIntent(MushafIntent.ListenTo(AyahKey(2, 40), onwards = true))
+        model.onIntent(MushafIntent.PlaySelection)
         runCurrent()
         val state = model.state.value
-        assertNull(state.selected, "the sheet closes")
+        assertNull(state.selection, "the bar closes")
+        assertEquals(PlayScope.FromHere(AyahKey(2, 40)), state.playback.scope, "one ayah: from it onwards")
         assertEquals(true, state.playback.active)
         assertEquals(AyahKey(2, 40), state.playback.current)
         assertEquals("البقرة", state.playingSurah)
@@ -240,7 +242,8 @@ class MushafViewModelTest {
     fun a_recitation_that_is_not_available_says_so() = runAppTest {
         val model = model(MushafKey(page = 40), Reading(), listening = listening(failing = true))
         testScheduler.advanceUntilIdle()
-        model.onIntent(MushafIntent.ListenTo(AyahKey(2, 40), onwards = false))
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        model.onIntent(MushafIntent.PlaySelection)
         runCurrent()
         assertEquals(Notice.ListeningUnavailable, model.state.value.notice)
         assertEquals(false, model.state.value.playback.active)
@@ -265,39 +268,70 @@ class MushafViewModelTest {
     )
 
     @Test
-    fun a_tap_on_another_ayah_moves_the_selection_and_a_tap_between_words_clears_it() = runAppTest {
+    fun a_tap_moves_the_selection_and_a_tap_on_the_selected_ayah_unselects_it() = runAppTest {
         val model = model(MushafKey(page = 40), Reading())
         testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
         model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
-        assertEquals(AyahKey(2, 41), model.state.value.selected)
+        assertEquals(AyahSpan(AyahKey(2, 41), AyahKey(2, 41)), model.state.value.selection)
         assertEquals(AyahKey(2, 41), model.state.value.about?.ayah?.key)
+
+        model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
+        assertNull(model.state.value.selection, "tapping the selected ayah again unselects it (the bar closes)")
+
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
         model.onIntent(MushafIntent.CloseSheet)
-        assertNull(model.state.value.selected)
+        assertNull(model.state.value.selection, "a tap between words, or Back, clears it too")
     }
 
     @Test
-    fun two_long_presses_select_every_ayah_between_them_in_either_order() = runAppTest {
+    fun a_long_press_extends_the_selection_and_play_plays_exactly_the_selected_ayahs() = runAppTest {
         val model = model(MushafKey(page = 40), Reading())
         testScheduler.advanceUntilIdle()
-        model.onIntent(MushafIntent.LongPressWord(page = 41, line = 0, word = 0))
-        testScheduler.advanceUntilIdle()
-        assertEquals(AyahSpan(AyahKey(2, 41), AyahKey(2, 41)), model.state.value.range)
-        assertEquals(AyahKey(2, 41), model.state.value.anchor, "waits for the second press")
-
+        model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
         model.onIntent(MushafIntent.LongPressWord(page = 39, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
         val state = model.state.value
-        assertEquals(AyahSpan(AyahKey(2, 39), AyahKey(2, 41)), state.range, "Mushaf order, whichever came first")
-        assertNull(state.anchor)
+        assertEquals(AyahSpan(AyahKey(2, 39), AyahKey(2, 41)), state.selection, "Mushaf order, either direction")
         assertEquals((39..41).map { AyahKey(2, it) }, state.passage?.ayahs?.map { it.key })
-        assertEquals(true, AyahKey(2, 40) in state.range!!)
+
+        model.onIntent(MushafIntent.LongPressWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(AyahSpan(AyahKey(2, 40), AyahKey(2, 41)), model.state.value.selection, "from the tapped ayah")
 
         model.onIntent(MushafIntent.Copy("…"))
         assertEquals(Notice.CopiedMany, model.state.value.notice)
+        model.onIntent(MushafIntent.PlaySelection)
+        runCurrent()
+        assertEquals(PlayScope.Range(AyahKey(2, 40), AyahKey(2, 41)), model.state.value.playback.scope)
+        assertNull(model.state.value.selection)
+    }
+
+    @Test
+    fun a_long_press_with_nothing_selected_selects_that_ayah() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.LongPressWord(page = 40, line = 0, word = 0))
+        assertEquals(AyahSpan(AyahKey(2, 40), AyahKey(2, 40)), model.state.value.selection)
+    }
+
+    @Test
+    fun saving_a_selection_saves_every_ayah_and_again_takes_them_all_out() = runAppTest {
+        val collections = Collections()
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
-        assertNull(model.state.value.range, "a tap selects one ayah again")
+        model.onIntent(MushafIntent.LongPressWord(page = 41, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("default"), collections.members.value[AyahKey(2, 40)])
+        assertEquals(setOf("default"), collections.members.value[AyahKey(2, 41)])
+        assertEquals(true, model.state.value.saved)
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptySet(), collections.members.value[AyahKey(2, 41)])
     }
 
     @Test
@@ -377,7 +411,7 @@ class MushafViewModelTest {
         testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
-        assertEquals(AyahKey(2, 40), model.state.value.selected)
+        assertEquals(AyahKey(2, 40), model.state.value.selection?.from)
         assertEquals(listOf("الصبر"), model.state.value.about?.doors, "only visible doors are named")
         assertEquals("البقرة", model.state.value.about?.surahName)
 
@@ -393,7 +427,7 @@ class MushafViewModelTest {
         assertEquals(Notice.Removed, model.state.value.notice)
 
         model.onIntent(MushafIntent.CloseSheet)
-        assertNull(model.state.value.selected)
+        assertNull(model.state.value.selection)
     }
 
     @Test

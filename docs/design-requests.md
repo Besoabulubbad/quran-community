@@ -148,3 +148,14 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - While a recitation is under way, the mini player sits above the page bar. Its title is «المائدة ، الآية ٢»; it has repeat (off / the ayah / the surah), previous, play/pause, next, and speed (١× → ١٫٢٥× → ١٫٥× → ٠٫٧٥×). Its long-press option stops the recitation until play scope and the sleep timer are designed.
     - The ayah being recited is lit in `accent`, and the reader turns to its page.
     - Until the recitation proxy is deployed, «استمع» says «الاستماع غير متاح بعد».
+41. **Selecting ayahs and the ayah bar (owner, 2026-12-04; replaces items 33 and 39).**
+    - A tap selects the whole ayah and lights it. A floating bar appears beside it: play (filled), احفظ, شارك, انسخ and «المزيد».
+    - The bar sits above the selection, or below it near the page's top. It never covers the selected ayah.
+    - Tapping the selected ayah again unselects it and the bar goes. A tap between words, or Back, does the same.
+    - A long press on another ayah extends the selection from the tapped ayah to it, either direction, on any page.
+    - **Play:**
+      - with one ayah selected, the recitation plays from it onwards;
+      - with several, it plays exactly those and stops after the last.
+      - «من هنا» is gone.
+    - **«المزيد»** opens the details. For one ayah: its doors and «اسأل عنها في المجتمع». For several: their title.
+    - **Save** saves every selected ayah, or removes them all when they're all saved.

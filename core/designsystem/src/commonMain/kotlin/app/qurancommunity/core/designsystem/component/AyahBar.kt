@@ -1,0 +1,116 @@
+package app.qurancommunity.core.designsystem.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import app.qurancommunity.core.designsystem.AppTheme
+import app.qurancommunity.core.designsystem.icon.Icon
+import app.qurancommunity.core.designsystem.tokens.Border
+import app.qurancommunity.core.designsystem.tokens.Radius
+import app.qurancommunity.core.designsystem.tokens.Size
+import app.qurancommunity.core.designsystem.tokens.Space
+
+/**
+ * The selected ayahs' actions in one small bar (owner, 2026-12-04; replaces the ayah sheet for the common actions):
+ * [play] first, as a filled circle, then [actions] (save, share, copy, more). It sits beside the selection, never over
+ * it ([AyahBarPopup]).
+ */
+@Composable
+fun AyahBar(play: AyahBarAction, actions: List<AyahBarAction>, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    Row(
+        modifier = modifier
+            .background(colors.surface, shape)
+            .border(Border.hairline, colors.lineStrong, shape)
+            .padding(horizontal = Space.s4, vertical = Space.s4),
+        horizontalArrangement = Arrangement.spacedBy(Space.s4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TouchTarget(Modifier.tappable(CircleShape, Role.Button, play.onClick)) {
+            Box(Modifier.size(Size.miniPlayButton).background(colors.accent, CircleShape), Alignment.Center) {
+                Icon(play.icon, play.label, colors.onAccent, Size.iconS)
+            }
+        }
+        actions.forEach { IconButton(it.icon, it.label, it.onClick, tint = colors.text) }
+    }
+}
+
+/**
+ * Shows [content] (the [AyahBar]) beside [anchor], the selection's bounds in the window: above it, or below it when
+ * there is no room above [topLimit] (the page's top). Without an anchor (the selection is on another page) it sits at
+ * [fallbackBottom]. Taps elsewhere reach the page; Back calls [onDismiss].
+ */
+@Composable
+fun AyahBarPopup(
+    anchor: Rect?,
+    topLimit: Float,
+    fallbackBottom: Float,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = true,
+        onBackCompleted = onDismiss,
+    )
+    val gap = with(LocalDensity.current) { Space.s8.toPx() }
+    val provider = remember(anchor, topLimit, fallbackBottom, gap) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset = ayahBarPosition(anchor, topLimit, fallbackBottom, gap, windowSize, popupContentSize)
+        }
+    }
+    Popup(popupPositionProvider = provider, properties = PopupProperties(focusable = false)) { content() }
+}
+
+/**
+ * Where the bar goes (window pixels): centred on [anchor]; above it when it fits under [topLimit], else below it (kept
+ * on screen); at [fallbackBottom] without an anchor. Never over the anchor.
+ */
+internal fun ayahBarPosition(
+    anchor: Rect?,
+    topLimit: Float,
+    fallbackBottom: Float,
+    gap: Float,
+    window: IntSize,
+    bar: IntSize,
+): IntOffset {
+    val width = bar.width.toFloat()
+    val height = bar.height.toFloat()
+    val centre = anchor?.center?.x ?: (window.width / 2f)
+    val x = (centre - width / 2).coerceIn(gap, (window.width - width - gap).coerceAtLeast(gap))
+    val y = when {
+        anchor == null -> fallbackBottom - height - gap
+        anchor.top - height - gap >= topLimit -> anchor.top - height - gap
+        else -> (anchor.bottom + gap).coerceAtMost(window.height - height - gap)
+    }
+    return IntOffset(x.toInt(), y.toInt())
+}

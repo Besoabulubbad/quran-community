@@ -63,8 +63,11 @@ class RecitationPlayer(
     /** «استمع»: this ayah, then stop (or again and again with the ayah repeated). */
     fun playAyah(key: AyahKey) = start(PlayScope.Ayah(key))
 
-    /** «من هنا»: from this ayah onwards, surah after surah. */
+    /** From this ayah onwards, surah after surah. */
     fun playFrom(key: AyahKey) = start(PlayScope.FromHere(key))
+
+    /** Exactly [from] to [to] (in Mushaf order), then stop. */
+    fun playRange(from: AyahKey, to: AyahKey) = start(PlayScope.Range(from, to))
 
     fun pause() {
         scope.launch { engine.pause() }
@@ -78,8 +81,9 @@ class RecitationPlayer(
     fun resume() {
         val play = playback.value.scope ?: return
         if (job?.isActive != true) {
+            // A finished play starts again: the same ayah or range; from where it was, onwards.
             val at = playback.value.current ?: play.start
-            start(if (play is PlayScope.Ayah) PlayScope.Ayah(at) else PlayScope.FromHere(at))
+            start(if (play is PlayScope.FromHere) PlayScope.FromHere(at) else play)
             return
         }
         scope.launch { engine.play() }
@@ -117,7 +121,14 @@ class RecitationPlayer(
         val target = surah.ayahs.getOrNull(if (forward) index + 1 else index - 1)?.key
             ?: AyahKey(surah.surah + 1, 1).takeIf { forward && surah.surah < LAST_SURAH }
             ?: return
-        start(if (playing is PlayScope.Ayah) PlayScope.Ayah(target) else PlayScope.FromHere(target))
+        start(
+            when (playing) {
+                is PlayScope.Ayah -> PlayScope.Ayah(target)
+                is PlayScope.FromHere -> PlayScope.FromHere(target)
+                // Inside the range only: past its end there is nothing to skip to.
+                is PlayScope.Range -> if (before(playing.end, target)) return else PlayScope.Range(target, playing.end)
+            },
+        )
     }
 
     private fun start(play: PlayScope) {
@@ -185,7 +196,7 @@ class RecitationPlayer(
                     playback.update { it.copy(playing = false, current = play.start) }
                     return
                 }
-                Step.SurahEnded -> surah = nextSurah(surah) ?: return
+                Step.SurahEnded -> surah = nextSurah(surah, play) ?: return
                 is Step.Reciting -> playback.update { it.copy(current = step.key, playing = true) }
             }
         }
@@ -212,15 +223,17 @@ class RecitationPlayer(
         return when {
             ayahDone && playback.value.repeat == RecitationRepeat.Ayah -> Step.Again(previous.fromMs)
             ayahDone && play is PlayScope.Ayah -> Step.Done
+            ayahDone && play is PlayScope.Range && previous.key == play.end -> Step.Done
             at.ended || at.ms >= surah.ayahs.last().toMs -> Step.SurahEnded
             else -> Step.Reciting(reciting.key)
         }
     }
 
     /** At a surah's end: the same surah again (repeat surah), the next one, or nothing after the last. */
-    private suspend fun nextSurah(ended: SurahRecitation): SurahRecitation? {
+    private suspend fun nextSurah(ended: SurahRecitation, play: PlayScope): SurahRecitation? {
         val again = playback.value.repeat == RecitationRepeat.Surah
-        if (!again && ended.surah == LAST_SURAH) {
+        val rangeEnds = play is PlayScope.Range && play.end.surah <= ended.surah
+        if (!again && (ended.surah == LAST_SURAH || rangeEnds)) {
             engine.pause()
             playback.update { it.copy(playing = false) }
             return null
@@ -232,6 +245,9 @@ class RecitationPlayer(
         playback.update { it.copy(current = first.key, playing = true) }
         return next
     }
+
+    /** Whether [a] comes before [b] in the Mushaf. */
+    private fun before(a: AyahKey, b: AyahKey) = a.surah < b.surah || (a.surah == b.surah && a.ayah < b.ayah)
 
     private companion object {
         const val TICK_MS = 100L

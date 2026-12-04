@@ -18,13 +18,18 @@ data class SurahRecitation(val surah: Int, val audioUrl: String, val ayahs: List
     fun ayahAt(positionMs: Long): AyahTiming = ayahs.lastOrNull { it.fromMs <= positionMs } ?: ayahs.first()
 }
 
-/** What a play covers (design v8 MushafPlay): one ayah («استمع»), or from an ayah onwards («من هنا»). */
+/**
+ * What a play covers (design v8 MushafPlay): one ayah, from an ayah onwards (play with one ayah selected), or exactly
+ * the selected ayahs, [Range.end] included, across surahs if need be.
+ */
 sealed interface PlayScope {
     val start: AyahKey
 
     data class Ayah(override val start: AyahKey) : PlayScope
 
     data class FromHere(override val start: AyahKey) : PlayScope
+
+    data class Range(override val start: AyahKey, val end: AyahKey) : PlayScope
 }
 
 /** Repeating while listening: nothing, the ayah being recited, or the whole surah. */
