@@ -22,8 +22,8 @@ const clientId = defineSecret("QF_CLIENT_ID");
 const clientSecret = defineSecret("QF_CLIENT_SECRET");
 /** Spike B (2026-12-04): the owner's app holds the granular audio scope; `content` is refused (400). */
 const scope = defineString("QF_SCOPE", { default: "content.audio.read" });
-/** `production` (all 114 surahs) once Quran Foundation grants it; `prelive` (surahs 1 and 2) until then. */
-const environment = defineString("QF_ENV", { default: "prelive" });
+/** `production` (all 114 surahs; the owner stored production credentials) or `prelive` (surahs 1 and 2). */
+const environment = defineString("QF_ENV", { default: "production" });
 
 let tokens: TokenCache | undefined;
 const limiter = new RateLimiter(60, 60_000);
