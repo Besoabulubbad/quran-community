@@ -7,10 +7,9 @@
  * The region is chosen with the project in Phase 7 (default until then).
  */
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { defineSecret, defineString } from "firebase-functions/params";
+import { defineSecret } from "firebase-functions/params";
 import {
   ALI_JABER,
-  PRELIVE,
   PRODUCTION,
   ProxyError,
   RateLimiter,
@@ -21,9 +20,12 @@ import {
 const clientId = defineSecret("QF_CLIENT_ID");
 const clientSecret = defineSecret("QF_CLIENT_SECRET");
 /** Spike B (2026-12-04): the owner's app holds the granular audio scope; `content` is refused (400). */
-const scope = defineString("QF_SCOPE", { default: "content.audio.read" });
-/** `production` (all 114 surahs; the owner stored production credentials) or `prelive` (surahs 1 and 2). */
-const environment = defineString("QF_ENV", { default: "production" });
+const SCOPE = "content.audio.read";
+/**
+ * Production: all 114 surahs, with word segments for every ayah (Spike B on production, 2026-12-04). Prelive holds
+ * only surahs 1 and 2, without words.
+ */
+const ENVIRONMENT = PRODUCTION;
 
 let tokens: TokenCache | undefined;
 const limiter = new RateLimiter(60, 60_000);
@@ -34,10 +36,9 @@ export const recitation = onCall(
     const caller = request.auth?.uid ?? request.rawRequest.ip ?? "anonymous";
     if (!limiter.allow(caller)) throw new HttpsError("resource-exhausted", "too many requests");
     const surah = Number((request.data as { surah?: unknown } | undefined)?.surah);
-    const env = environment.value() === "production" ? PRODUCTION : PRELIVE;
-    tokens ??= new TokenCache(clientId.value(), clientSecret.value(), env, fetch, scope.value());
+    tokens ??= new TokenCache(clientId.value(), clientSecret.value(), ENVIRONMENT, fetch, SCOPE);
     try {
-      return await chapterRecitation({ tokens, env, fetcher: fetch }, ALI_JABER, surah);
+      return await chapterRecitation({ tokens, env: ENVIRONMENT, fetcher: fetch }, ALI_JABER, surah);
     } catch (error) {
       if (error instanceof ProxyError) {
         const code = error.status === 400 ? "invalid-argument" : error.status === 404 ? "not-found" : "unavailable";
