@@ -1,0 +1,36 @@
+# `firebase/`
+
+Cloud Functions (TypeScript) and, from Phase 7, the Firestore rules (ADR 0005).
+
+## The recitation proxy (ADR 0007)
+
+`functions/src/recitation.ts` serves one surah's recitation by علي جابر with its timings, through Quran Foundation's Content API:
+- the client credentials are Secret Manager secrets, read only by the function;
+- the app never holds them;
+- only that reciter and surahs 1–114 are served;
+- the token is cached and renewed after a 401;
+- a 429 waits and retries once;
+- callers are rate-limited.
+
+```bash
+cd firebase/functions
+npm install
+npm test          # the proxy's tests (Node's own runner, no emulator needed)
+npx tsc --noEmit  # type-checks the function
+```
+
+### What the owner runs (never paste the secret in chat or the repo)
+
+1. **Spike B** checks that علي جابر's files come with word timings (plan.md). Run it on your machine; it writes nothing:
+   ```bash
+   cd firebase/functions
+   read -s QF_CLIENT_ID; read -s QF_CLIENT_SECRET; export QF_CLIENT_ID QF_CLIENT_SECRET
+   npm run spike-b
+   ```
+   Paste back the printed lines. They hold no secret.
+2. **The Firebase project** `quran-community` on Blaze with a budget alert (Phase 7).
+3. **The secrets**, once the project exists:
+   ```bash
+   firebase functions:secrets:set QF_CLIENT_ID
+   firebase functions:secrets:set QF_CLIENT_SECRET
+   ```
