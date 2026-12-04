@@ -60,6 +60,12 @@ Through a temporary local call (the secret stays on the owner's machine), fetch 
 
 **Exit:** a written result: Quran Foundation segments usable, or the ADR 0007 fallback applies.
 
+**Result (2026-12-04, run by the owner):**
+- **Scope:** the owner's Quran Foundation app holds prelive credentials with the granular scope `content.audio.read`; `content` is refused (400).
+- **Timings:** علي جابر's files for surahs 1 and 2 come with timings for every ayah (7 and 286), at `download.quranicaudio.com/quran/ali_jaber/`.
+- **No word segments** (0 of 293 ayahs), so the ADR 0007 fallback applies. The reader marks the playing ayah. The playing word waits for QUL 404's timings to be checked against these files.
+- **Production:** prelive holds only surahs 1 and 2, so all 114 need the owner's production credentials. The proxy reads `QF_ENV`, which defaults to prelive until then.
+
 ### Phase 2: core foundations
 
 - `core:model`, `core:common` (dispatchers, clock, results, logging).
