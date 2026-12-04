@@ -24,12 +24,17 @@ import app.qurancommunity.core.designsystem.component.BandMark
 import app.qurancommunity.core.designsystem.component.Button
 import app.qurancommunity.core.designsystem.component.ButtonKind
 import app.qurancommunity.core.designsystem.component.EmptyState
+import app.qurancommunity.core.designsystem.component.MiniPlayer
+import app.qurancommunity.core.designsystem.component.MiniPlayerActions
+import app.qurancommunity.core.designsystem.component.MiniPlayerLabels
+import app.qurancommunity.core.designsystem.component.MiniPlayerState
 import app.qurancommunity.core.designsystem.component.ModalSheet
 import app.qurancommunity.core.designsystem.component.PageBar
 import app.qurancommunity.core.designsystem.component.PrintedLine
 import app.qurancommunity.core.designsystem.component.PrintedPage
 import app.qurancommunity.core.designsystem.component.ReaderTopBar
 import app.qurancommunity.core.designsystem.component.ReaderTopBarLabels
+import app.qurancommunity.core.designsystem.component.RepeatMode
 import app.qurancommunity.core.designsystem.component.Toast
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.rememberMushafFontFamily
@@ -48,6 +53,7 @@ import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
+import app.qurancommunity.core.model.RecitationRepeat
 import app.qurancommunity.core.model.RevelationPlace
 import app.qurancommunity.core.model.drawnWith
 import app.qurancommunity.core.ui.Plural
@@ -74,11 +80,15 @@ import app.qurancommunity.feature.mushaf.resources.reader_fonts_now
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_progress
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_title
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_wifi
+import app.qurancommunity.feature.mushaf.resources.reader_from_here
 import app.qurancommunity.feature.mushaf.resources.reader_hizb
 import app.qurancommunity.feature.mushaf.resources.reader_index
 import app.qurancommunity.feature.mushaf.resources.reader_juz
+import app.qurancommunity.feature.mushaf.resources.reader_listen
+import app.qurancommunity.feature.mushaf.resources.reader_listening_unavailable
 import app.qurancommunity.feature.mushaf.resources.reader_meccan
 import app.qurancommunity.feature.mushaf.resources.reader_medinan
+import app.qurancommunity.feature.mushaf.resources.reader_next
 import app.qurancommunity.feature.mushaf.resources.reader_notice_copied
 import app.qurancommunity.feature.mushaf.resources.reader_notice_copied_many
 import app.qurancommunity.feature.mushaf.resources.reader_notice_removed
@@ -86,7 +96,14 @@ import app.qurancommunity.feature.mushaf.resources.reader_notice_saved
 import app.qurancommunity.feature.mushaf.resources.reader_of
 import app.qurancommunity.feature.mushaf.resources.reader_order
 import app.qurancommunity.feature.mushaf.resources.reader_page
+import app.qurancommunity.feature.mushaf.resources.reader_pause
+import app.qurancommunity.feature.mushaf.resources.reader_play
+import app.qurancommunity.feature.mushaf.resources.reader_previous
 import app.qurancommunity.feature.mushaf.resources.reader_quarter
+import app.qurancommunity.feature.mushaf.resources.reader_repeat
+import app.qurancommunity.feature.mushaf.resources.reader_repeat_ayah
+import app.qurancommunity.feature.mushaf.resources.reader_repeat_off
+import app.qurancommunity.feature.mushaf.resources.reader_repeat_surah
 import app.qurancommunity.feature.mushaf.resources.reader_retry
 import app.qurancommunity.feature.mushaf.resources.reader_save
 import app.qurancommunity.feature.mushaf.resources.reader_saved
@@ -95,6 +112,12 @@ import app.qurancommunity.feature.mushaf.resources.reader_settings
 import app.qurancommunity.feature.mushaf.resources.reader_share
 import app.qurancommunity.feature.mushaf.resources.reader_share_ref
 import app.qurancommunity.feature.mushaf.resources.reader_sheet_title
+import app.qurancommunity.feature.mushaf.resources.reader_speed
+import app.qurancommunity.feature.mushaf.resources.reader_speed_075
+import app.qurancommunity.feature.mushaf.resources.reader_speed_1
+import app.qurancommunity.feature.mushaf.resources.reader_speed_125
+import app.qurancommunity.feature.mushaf.resources.reader_speed_15
+import app.qurancommunity.feature.mushaf.resources.reader_stop_listening
 import app.qurancommunity.feature.mushaf.resources.reader_surah
 import app.qurancommunity.feature.mushaf.resources.reader_surahs
 import kotlinx.coroutines.delay
@@ -195,6 +218,7 @@ private fun Reader(state: MushafUiState, format: AppFormatter, onIntent: (Mushaf
         )
         if (opening != null) {
             Pages(state, opening, format, onIntent, Modifier.weight(1f))
+            if (state.playback.active) Player(state, format, onIntent)
             PageBar(
                 page = stringResource(Res.string.reader_page, format.digits(state.current ?: opening)),
                 of = stringResource(Res.string.reader_of, format.digits(MushafPage.COUNT)),
@@ -222,6 +246,12 @@ private fun Pages(
             onIntent(MushafIntent.Shown(index + 1, turned = true))
         }
     }
+    // The reader turns to the page of the ayah being recited.
+    LaunchedEffect(state.follow) {
+        val page = state.follow ?: return@LaunchedEffect
+        pager.animateScrollToPage(page - 1)
+        onIntent(MushafIntent.Followed)
+    }
     HorizontalPager(state = pager, modifier = modifier.fillMaxWidth(), beyondViewportPageCount = 1) { index ->
         val number = index + 1
         val font = state.fonts[number] ?: PageFont.Fallback
@@ -233,7 +263,15 @@ private fun Pages(
         Box(Modifier.fillMaxSize().padding(horizontal = side, vertical = Space.s8)) {
             when (val page = state.pages[number]) {
                 is ScreenState.Content -> PrintedPage(
-                    lines = lines(page.data, state.highlight, selection(state), font, basmalaFont, format),
+                    // The ayah being recited is lit; otherwise the verse a jump landed on.
+                    lines = lines(
+                        page.data,
+                        state.playback.current ?: state.highlight,
+                        selection(state),
+                        font,
+                        basmalaFont,
+                        format,
+                    ),
                     pageFont = family,
                     surahNames = names,
                     basmalaFont = basmalaFamily,
@@ -313,6 +351,17 @@ private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onInte
         title = stringResource(Res.string.reader_sheet_title, about.surahName, format.digits(key.ayah)),
         actions = listOf(
             AyahAction(
+                AppIcon.Play,
+                stringResource(Res.string.reader_listen),
+                { onIntent(MushafIntent.ListenTo(key, onwards = false)) },
+                primary = true,
+            ),
+            AyahAction(
+                AppIcon.PlayFromHere,
+                stringResource(Res.string.reader_from_here),
+                { onIntent(MushafIntent.ListenTo(key, onwards = true)) },
+            ),
+            AyahAction(
                 icon = if (saved) AppIcon.Saved else AppIcon.Save,
                 label = stringResource(if (saved) Res.string.reader_saved else Res.string.reader_save),
                 onClick = { onIntent(MushafIntent.ToggleSave) },
@@ -347,9 +396,15 @@ private fun Notice(notice: Notice?, onIntent: (MushafIntent) -> Unit, modifier: 
         Notice.Removed -> stringResource(Res.string.reader_notice_removed)
         Notice.Copied -> stringResource(Res.string.reader_notice_copied)
         Notice.CopiedMany -> stringResource(Res.string.reader_notice_copied_many)
+        Notice.ListeningUnavailable -> stringResource(Res.string.reader_listening_unavailable)
     }
     Box(modifier.padding(Layout.screenPadding)) {
-        Toast(text, icon = if (notice == Notice.Saved) AppIcon.Saved else AppIcon.Done)
+        val icon = when (notice) {
+            Notice.Saved -> AppIcon.Saved
+            Notice.ListeningUnavailable -> AppIcon.Reciter
+            else -> AppIcon.Done
+        }
+        Toast(text, icon = icon)
     }
 }
 
@@ -396,6 +451,61 @@ private fun MobileDataQuestion(style: MushafStyle, format: AppFormatter, onInten
         kind = ButtonKind.Text,
     )
 }
+
+/** The mini player (design v8 §6) while a recitation is under way: «البقرة ، الآية ٣» and its controls. */
+@Composable
+private fun Player(state: MushafUiState, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+    val playback = state.playback
+    val current = playback.current
+    val title = if (current != null && state.playingSurah != null) {
+        stringResource(Res.string.reader_sheet_title, state.playingSurah, format.digits(current.ayah))
+    } else {
+        ""
+    }
+    val speed = when (playback.speed) {
+        SPEED_FAST -> Res.string.reader_speed_125
+        SPEED_FASTER -> Res.string.reader_speed_15
+        SPEED_SLOW -> Res.string.reader_speed_075
+        else -> Res.string.reader_speed_1
+    }
+    val control = { pressed: PlayerControl -> onIntent(MushafIntent.Player(pressed)) }
+    MiniPlayer(
+        state = MiniPlayerState(
+            title = title,
+            playing = playback.playing,
+            repeat = when (playback.repeat) {
+                RecitationRepeat.Off -> RepeatMode.Off
+                RecitationRepeat.Ayah -> RepeatMode.Ayah
+                RecitationRepeat.Surah -> RepeatMode.Surah
+            },
+            speed = stringResource(speed),
+        ),
+        actions = MiniPlayerActions(
+            onPlayPause = { control(PlayerControl.PlayPause) },
+            onPrevious = { control(PlayerControl.Previous) },
+            onNext = { control(PlayerControl.Next) },
+            onRepeat = { control(PlayerControl.Repeat) },
+            onSpeed = { control(PlayerControl.Speed) },
+            onOptions = { control(PlayerControl.Stop) },
+        ),
+        labels = MiniPlayerLabels(
+            play = stringResource(Res.string.reader_play),
+            pause = stringResource(Res.string.reader_pause),
+            previous = stringResource(Res.string.reader_previous),
+            next = stringResource(Res.string.reader_next),
+            repeat = stringResource(Res.string.reader_repeat),
+            repeatOff = stringResource(Res.string.reader_repeat_off),
+            repeatAyah = stringResource(Res.string.reader_repeat_ayah),
+            repeatSurah = stringResource(Res.string.reader_repeat_surah),
+            speed = stringResource(Res.string.reader_speed),
+            options = stringResource(Res.string.reader_stop_listening),
+        ),
+    )
+}
+
+private const val SPEED_FAST = 1.25f
+private const val SPEED_FASTER = 1.5f
+private const val SPEED_SLOW = 0.75f
 
 /** «الجزء ٢٩ ، الحزب ٥٧ ، الربع ١». */
 @Composable

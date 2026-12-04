@@ -14,7 +14,8 @@ kotlin {
         androidMain.dependencies {
             // The recitation's player and its media session (ADR 0024).
             implementation(libs.media3.exoplayer)
-            implementation(libs.media3.session)
+            api(libs.media3.session) // PlaybackService is a MediaSessionService
+            implementation(libs.guava) // MediaController.Builder.buildAsync returns a ListenableFuture
             implementation(libs.media3.common)
             implementation(libs.androidx.core)
         }
