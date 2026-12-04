@@ -10,6 +10,7 @@ import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.PageMargins
 import app.qurancommunity.core.domain.PageTheme
+import app.qurancommunity.core.domain.Passage
 import app.qurancommunity.core.domain.ReadMushaf
 import app.qurancommunity.core.domain.ReaderSettings
 import app.qurancommunity.core.model.Ayah
@@ -160,6 +161,57 @@ class MushafViewModelTest {
         Network(metered),
         ReaderSettings(prefs),
     )
+
+    @Test
+    fun a_tap_on_another_ayah_moves_the_selection_and_a_tap_between_words_clears_it() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(AyahKey(2, 41), model.state.value.selected)
+        assertEquals(AyahKey(2, 41), model.state.value.about?.ayah?.key)
+        model.onIntent(MushafIntent.CloseSheet)
+        assertNull(model.state.value.selected)
+    }
+
+    @Test
+    fun two_long_presses_select_every_ayah_between_them_in_either_order() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.LongPressWord(page = 41, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(AyahSpan(AyahKey(2, 41), AyahKey(2, 41)), model.state.value.range)
+        assertEquals(AyahKey(2, 41), model.state.value.anchor, "waits for the second press")
+
+        model.onIntent(MushafIntent.LongPressWord(page = 39, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        val state = model.state.value
+        assertEquals(AyahSpan(AyahKey(2, 39), AyahKey(2, 41)), state.range, "Mushaf order, whichever came first")
+        assertNull(state.anchor)
+        assertEquals((39..41).map { AyahKey(2, it) }, state.passage?.ayahs?.map { it.key })
+        assertEquals(true, AyahKey(2, 40) in state.range!!)
+
+        model.onIntent(MushafIntent.Copy("…"))
+        assertEquals(Notice.CopiedMany, model.state.value.notice)
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        assertNull(model.state.value.range, "a tap selects one ayah again")
+    }
+
+    @Test
+    fun a_range_across_surahs_holds_every_ayah_in_order() = runAppTest {
+        val two = object : QuranReader by quran {
+            override suspend fun surahs() = AppResult.Success(
+                listOf(
+                    Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2),
+                    Surah(3, "آل عمران", 200, RevelationPlace.Medinan, 89, 50),
+                ),
+            )
+        }
+        val passage = AyahActions(two, study, Collections()).passage(AyahKey(3, 2), AyahKey(2, 285))
+        val keys = assertIs<AppResult.Success<Passage>>(passage).value.ayahs.map { it.key }
+        assertEquals(listOf(AyahKey(2, 285), AyahKey(2, 286), AyahKey(3, 1), AyahKey(3, 2)), keys)
+    }
 
     @Test
     fun the_reading_settings_open_and_each_choice_applies_and_is_kept() = runAppTest {
