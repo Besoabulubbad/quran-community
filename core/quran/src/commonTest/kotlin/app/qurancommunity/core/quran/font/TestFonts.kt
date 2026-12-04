@@ -31,6 +31,9 @@ internal object TestFonts {
         "name" to byteArrayOf(0, 0, 0, 1, 0, 6),
     )
 
+    /** The plain TrueType font of [tables] (as QPC V4 is served). */
+    fun ttf(tables: Map<String, ByteArray>): ByteArray = Woff.decode(woff(tables)).bytes
+
     fun woff(tables: Map<String, ByteArray>, corrupt: (ByteArray) -> Unit = {}): ByteArray {
         val entries = tables.entries.toList()
         val stored = entries.map { (_, t) -> deflate(t).let { z -> if (z.size < t.size) z else t } }
@@ -126,13 +129,15 @@ internal class FakeFontFetcher(
     val asked: MutableList<Int> = mutableListOf(),
     val override: (page: Int, attempt: Int) -> FetchResult? = { _, _ -> null },
 ) : FontFetcher {
+    /** What V4 pages are served as: [good] as a plain TTF. */
+    private val ttf: ByteArray = Woff.decode(good).bytes
     private val attempts = mutableMapOf<Int, Int>()
     var onFetch: (Int) -> Unit = {}
-    override suspend fun fetch(page: Int): FetchResult {
+    override suspend fun fetch(page: Int, edition: MushafEdition): FetchResult {
         asked += page
         onFetch(page)
         val attempt = attempts.getOrElse(page) { 0 }.also { attempts[page] = it + 1 }
-        return override(page, attempt) ?: FetchResult.Downloaded(good)
+        return override(page, attempt) ?: FetchResult.Downloaded(if (edition == MushafEdition.V2) good else ttf)
     }
 
     /** The surah names are not served unless a test sets [surahNames]. */
@@ -143,3 +148,14 @@ internal class FakeFontFetcher(
         const val NOT_FOUND = 404
     }
 }
+
+/** Both editions over memory, every page needing [glyphs]; V4 pages are plain TTF ([TestFonts.ttf]). */
+internal fun testEditions(
+    fetcher: FontFetcher,
+    files: Map<MushafEdition, FontFiles> = MushafEdition.entries.associateWith { MemoryFontFiles() },
+    glyphs: Set<Int> = setOf(0xFC41),
+) = MushafFontEditions(
+    stores = files.mapValues { (edition, f) -> PageFontStore(f, edition) { glyphs } },
+    fetcher = fetcher,
+    choice = files.getValue(MushafEdition.V2),
+)

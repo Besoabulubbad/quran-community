@@ -8,5 +8,8 @@ internal actual fun fontFamilyOf(identity: String, file: String?, bytes: ByteArr
     FontFamily(Font(identity = identity, data = checkNotNull(bytes) { "iOS draws a downloaded font from bytes" }))
 
 internal actual fun exactPageFontFamily(font: PageFont.Exact): FontFamily = FontFamily(
-    Font(identity = "qpc-v2-p${font.page}", data = checkNotNull(font.bytes) { "iOS draws a page font from bytes" }),
+    Font(
+        identity = "qpc-${font.style.name}-p${font.page}",
+        data = checkNotNull(font.bytes) { "iOS draws a page font from bytes" },
+    ),
 )

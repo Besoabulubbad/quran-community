@@ -44,6 +44,23 @@
     <string name="reader_fonts_body">يُعرض كل صفحة بخطها كما في المصحف المطبوع. الحجم نحو %1$s م.ب، يُنزَّل مرة واحدة ويبقى على جهازك.</string>
     <string name="reader_fonts_now">نزّل الآن</string>
     <string name="reader_fonts_wifi">على Wi-Fi فقط</string>
+    <!-- «إعدادات القراءة» (ADR 0023). Copy per design/COPY.md, decided (design-requests §9, 38). -->
+    <string name="reader_settings">إعدادات القراءة</string>
+    <string name="reader_style">خط المصحف</string>
+    <string name="reader_style_printed">المطبوع</string>
+    <string name="reader_style_fine">الأرق</string>
+    <string name="reader_style_tajweed">التجويد</string>
+    <string name="reader_style_printed_note">خط مصحف المدينة كما طُبع</string>
+    <string name="reader_style_fine_note">حروف الإصدار الأحدث، أرق وأوسع</string>
+    <string name="reader_style_tajweed_note">حروف الإصدار الأحدث ملوّنة بأحكام التجويد</string>
+    <string name="reader_style_size">نحو %1$s م.ب تُنزَّل مرة واحدة</string>
+    <string name="reader_margins">الهوامش</string>
+    <string name="reader_margins_narrow">ضيقة</string>
+    <string name="reader_margins_normal">عادية</string>
+    <string name="reader_theme">لون الصفحة</string>
+    <string name="reader_theme_system">كالتطبيق</string>
+    <string name="reader_theme_light">فاتح</string>
+    <string name="reader_theme_dark">داكن</string>
     <string name="reader_error">تعذّر فتح الصفحة.</string>
     <string name="reader_retry">حاول مجددًا</string>
 </resources>

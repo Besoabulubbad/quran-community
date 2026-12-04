@@ -2,11 +2,12 @@ package app.qurancommunity.core.domain
 
 import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.model.MushafPage
+import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.quran.font.FontDownloadScheduler
-import app.qurancommunity.core.quran.font.FontSource
-import app.qurancommunity.core.quran.font.PageFontDownloader
+import app.qurancommunity.core.quran.font.MushafEdition
+import app.qurancommunity.core.quran.font.MushafFontEditions
 import app.qurancommunity.core.quran.font.PageFontProvider
 import app.qurancommunity.core.quran.font.SurahNameFontProvider
 import kotlinx.coroutines.flow.Flow
@@ -43,16 +44,22 @@ interface MushafFonts {
     /** The reader answered the one-time question; the download restarts under the answer. */
     suspend fun answer(allow: Boolean)
 
+    /** The chosen look of the Mushaf's letters (ADR 0023). */
+    val style: Flow<MushafStyle>
+
+    /** Chooses [style]; its edition downloads (pages switch as they arrive), the other goes once it is complete. */
+    suspend fun choose(style: MushafStyle)
+
     companion object {
-        /** The whole Mushaf's fonts, for the size in the question (ADR 0016). */
-        const val TOTAL_BYTES: Long = FontSource.TOTAL_BYTES
+        /** The whole Mushaf's fonts in [style]'s edition, for the size shown before downloading (ADR 0016, 0023). */
+        fun totalBytes(style: MushafStyle): Long = MushafEdition.of(style).totalBytes
     }
 }
 
 internal class DownloadedMushafFonts(
     private val provider: PageFontProvider,
     private val names: SurahNameFontProvider,
-    private val downloader: PageFontDownloader,
+    private val editions: MushafFontEditions,
     private val scheduler: FontDownloadScheduler,
     private val preferences: PreferencesRepository,
 ) : MushafFonts {
@@ -60,7 +67,14 @@ internal class DownloadedMushafFonts(
 
     override fun surahNames(): Flow<SurahNameFont?> = names.font()
 
-    override val progress: Flow<FontsProgress> = downloader.progress.map { FontsProgress(it.present, it.running) }
+    override val progress: Flow<FontsProgress> = editions.progress.map { FontsProgress(it.present, it.running) }
+
+    override val style: Flow<MushafStyle> = editions.style
+
+    override suspend fun choose(style: MushafStyle) {
+        editions.select(style)
+        begin()
+    }
 
     override suspend fun mobileData(): MobileData =
         preferences.get(MOBILE_DATA)?.let { saved -> MobileData.entries.firstOrNull { it.name == saved } }

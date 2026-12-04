@@ -59,17 +59,53 @@ object Woff {
     }
 
     /**
-     * [font] as a plain font without its TrueType hinting programs ('fpgm', 'prep', 'cvt '). Android's FreeType runs
-     * the QPC fonts' hinting and mangles some glyphs (page 2's «هُدٗى», «أُنزِلَ مِنۢ»); on phone screens hinting adds
-     * nothing, and the outlines drawn unhinted are the printed ones (as CoreText draws them on iOS).
+     * Reads a plain TrueType font (QPC V4 is served as TTF): checks the header, that every table lies inside the file
+     * in order, and every table's checksum ('head' with its adjustment zeroed), so a damaged download is never used.
      */
-    fun unhinted(font: Sfnt): ByteArray {
-        val kept = font.tables.filterKeys { it !in HINTING }
+    fun parseTtf(ttf: ByteArray): Sfnt {
+        check(ttf.size >= SFNT_HEADER_SIZE, "shorter than a font header")
+        check(ttf.u32(0) == TRUETYPE, "not a TrueType font")
+        val count = ttf.u16(4)
+        check(count > 0, "no tables")
+        check(SFNT_HEADER_SIZE + count * SFNT_ENTRY_SIZE <= ttf.size, "table directory runs past the end")
+        val tables = LinkedHashMap<String, ByteArray>()
+        var previous = ""
+        for (i in 0 until count) {
+            val at = SFNT_HEADER_SIZE + i * SFNT_ENTRY_SIZE
+            val tag = ttf.tag(at)
+            val offset = ttf.u32(at + 8)
+            val length = ttf.u32(at + 12)
+            check(tag > previous, "tables out of order at $tag")
+            check(offset + length <= ttf.size, "table $tag outside the file")
+            val table = ttf.copyOfRange(offset.toInt(), (offset + length).toInt())
+            check(checksum(table, zeroAdjustment = tag == "head") == ttf.u32(at + 4), "table $tag checksum mismatch")
+            tables[tag] = table
+            previous = tag
+        }
+        return Sfnt(ttf, tables)
+    }
+
+    /** [font] rebuilt without the tables in [drop]. */
+    fun without(font: Sfnt, drop: Set<String>): ByteArray {
+        val kept = font.tables.filterKeys { it !in drop }
         val checksums = kept.map { (tag, table) -> checksum(table, zeroAdjustment = tag == "head") }
         return build(font.bytes.u32(0), kept, checksums)
     }
 
-    private val HINTING = setOf("fpgm", "prep", "cvt ")
+    /**
+     * [font] as a plain font without its TrueType hinting programs ('fpgm', 'prep', 'cvt '). Android's FreeType runs
+     * the QPC fonts' hinting and mangles some glyphs (page 2's «هُدٗى», «أُنزِلَ مِنۢ»); on phone screens hinting adds
+     * nothing, and the outlines drawn unhinted are the printed ones (as CoreText draws them on iOS).
+     */
+    fun unhinted(font: Sfnt): ByteArray = without(font, HINTING)
+
+    /** The TrueType hinting programs. */
+    val HINTING: Set<String> = setOf("fpgm", "prep", "cvt ")
+
+    /** The colour tables: without them a colour font draws its glyphs in the text's colour. */
+    val COLOUR: Set<String> = setOf("COLR", "CPAL")
+
+    private const val TRUETYPE = 0x00010000L
 
     /** OpenType table checksum: the sum of big-endian 32-bit words, the last one zero-padded. */
     fun checksum(table: ByteArray, zeroAdjustment: Boolean = false): Long {

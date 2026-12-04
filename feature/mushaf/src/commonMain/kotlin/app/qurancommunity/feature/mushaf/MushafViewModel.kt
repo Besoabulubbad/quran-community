@@ -6,6 +6,7 @@ import app.qurancommunity.core.domain.AyahActions
 import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.ReadMushaf
+import app.qurancommunity.core.domain.ReaderSettings
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
@@ -18,6 +19,7 @@ import app.qurancommunity.core.platform.NetworkInfo
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -30,6 +32,7 @@ class MushafViewModel(
     private val actions: AyahActions,
     private val mushafFonts: MushafFonts,
     private val network: NetworkInfo,
+    private val settings: ReaderSettings,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private var savedJob: Job? = null
@@ -42,6 +45,10 @@ class MushafViewModel(
         // Every surah's basmala is drawn in page 1's font (the printed basmala), so page 1 is followed from the start.
         followFont(BASMALA_PAGE)
         viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
+        viewModelScope.launch {
+            combine(mushafFonts.style, settings.margins, settings.theme, ::ReadingLook)
+                .collect { setState { copy(look = it) } }
+        }
     }
 
     override fun handle(intent: MushafIntent) = when (intent) {
@@ -60,10 +67,30 @@ class MushafViewModel(
         }
         MushafIntent.Ask -> ask()
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
+        is MushafIntent.Reading -> reading(intent)
+    }
+
+    private fun reading(intent: MushafIntent.Reading) = when (intent) {
+        is MushafIntent.Settings -> setState { copy(settingsOpen = intent.open) }
+        is MushafIntent.Choose -> choose(intent.choice)
         is MushafIntent.AnswerMobileData -> {
             setState { copy(askMobileData = false) }
             viewModelScope.launch { mushafFonts.answer(intent.allow) }
             Unit
+        }
+    }
+
+    /** A reading setting changed; a new font style starts its edition's download (on mobile data, after asking). */
+    private fun choose(choice: ReadingChoice) {
+        viewModelScope.launch {
+            when (choice) {
+                is ReadingChoice.Style -> {
+                    mushafFonts.choose(choice.style)
+                    askAboutMobileData()
+                }
+                is ReadingChoice.Margins -> settings.setMargins(choice.margins)
+                is ReadingChoice.Theme -> settings.setTheme(choice.theme)
+            }
         }
     }
 

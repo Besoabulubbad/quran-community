@@ -39,6 +39,7 @@ Design and content decisions made with the designer live in [`design/DECISIONS.m
 | [0020](0020-analytics-v7.md) | Analytics for design v7: remote settings, more events, zero-result searches; no A/B tests | accepted | 2026-11-28 |
 | [0021](0021-rename-to-qurancommunity.md) | The codebase, application id and repository are renamed to `qurancommunity` | accepted | 2026-11-28 |
 | [0022](0022-design-v8.md) | Design v8: the owner review of 2 December, the search engine, and the community rules | accepted | 2026-12-02 |
+| [0023](0023-reading-settings-mushaf-styles.md) | Reading settings: the Mushaf in QPC V2 or V4 (plain or tajweed), margins and page theme | accepted | 2026-12-04 |
 
 ## How these were decided
 

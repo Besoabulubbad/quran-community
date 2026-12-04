@@ -231,11 +231,18 @@ fun MiniPlayer(
 private const val PLAYER_ICON_TARGETS = 4
 
 /** The reader's labels, from the caller's strings. */
-data class ReaderTopBarLabels(val back: String, val surahs: String, val search: String, val index: String)
+data class ReaderTopBarLabels(
+    val back: String,
+    val surahs: String,
+    val search: String,
+    val index: String,
+    val settings: String? = null,
+)
 
 /**
  * The reader's top bar (design v8 §6): back, the surah name with a chevron (opens the surah list), the place
- * («الجزء n ، الحزب n ، الربع n», `meta`) updating as pages turn, then search and the index.
+ * («الجزء n ، الحزب n ، الربع n», `meta`) updating as pages turn, then search, the reading settings (when
+ * [onSettings] is given) and the index.
  */
 @Composable
 fun ReaderTopBar(
@@ -247,6 +254,7 @@ fun ReaderTopBar(
     onSearch: () -> Unit,
     onIndex: () -> Unit,
     modifier: Modifier = Modifier,
+    onSettings: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     Row(
@@ -279,6 +287,7 @@ fun ReaderTopBar(
             BasicText(place, style = AppTheme.text.meta.copy(color = colors.textMuted))
         }
         IconButton(AppIcon.Search, labels.search, onSearch)
+        if (onSettings != null && labels.settings != null) IconButton(AppIcon.Settings, labels.settings, onSettings)
         IconButton(AppIcon.Index, labels.index, onIndex)
     }
 }

@@ -34,6 +34,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.icon.Icon
@@ -92,6 +95,12 @@ fun ModalSheet(
     } else {
         slideOutVertically(tween(Durations.sheet, easing = Easings.accelerate)) { it }
     }
+    // Back (and the iOS swipe) closes the open sheet, not the screen under it.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = visible,
+        onBackCompleted = onDismiss,
+    )
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(visible, enter = fadeIn(tween(Durations.fast)), exit = fadeOut(tween(Durations.fast))) {
             Box(

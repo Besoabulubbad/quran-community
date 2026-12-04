@@ -11,10 +11,11 @@ import app.qurancommunity.core.quran.font.AndroidFontFiles
 import app.qurancommunity.core.quran.font.AndroidPageFontCache
 import app.qurancommunity.core.quran.font.FontDownloadScheduler
 import app.qurancommunity.core.quran.font.FontFetcher
-import app.qurancommunity.core.quran.font.FontFiles
+import app.qurancommunity.core.quran.font.FontFilesFor
 import app.qurancommunity.core.quran.font.FontWorkerFactory
+import app.qurancommunity.core.quran.font.MushafEdition
+import app.qurancommunity.core.quran.font.MushafFontEditions
 import app.qurancommunity.core.quran.font.PageFontProvider
-import app.qurancommunity.core.quran.font.PageFontStore
 import app.qurancommunity.core.quran.font.StorePageFontProvider
 import app.qurancommunity.core.quran.font.StoreSurahNameFontProvider
 import app.qurancommunity.core.quran.font.SurahNameFontProvider
@@ -53,20 +54,20 @@ internal class AndroidQuranStorage(
 
 internal actual val quranStorageModule: Module = module {
     single<QuranStorage> { AndroidQuranStorage(get()) }
-    single<FontFiles> { AndroidFontFiles(get(), MUSHAF_EDITION) }
+    single<FontFilesFor> { FontFilesFor { AndroidFontFiles(get(), it.directory) } }
     single<FontFetcher> { AndroidFontFetcher() }
     single<FontDownloadScheduler> { WorkManagerFontScheduler(get()) }
     single { FontWorkerFactory(get()) }
     single<PageFontProvider> {
         val cache = get<AndroidPageFontCache>()
-        StorePageFontProvider(get(), get()) { page ->
-            withContext(Dispatchers.IO) { cache.ttf(page) }?.let { PageFont.Exact(page, file = it.path) }
+        StorePageFontProvider(get()) { page, style ->
+            withContext(Dispatchers.IO) { cache.ttf(page, style) }?.let { PageFont.Exact(page, it.path, style = style) }
         }
     }
-    single { AndroidPageFontCache(get<Context>(), get<PageFontStore>()) }
+    single { AndroidPageFontCache(get<Context>(), get<MushafFontEditions>()) }
     single<SurahNameFontProvider> {
         val cache = get<AndroidPageFontCache>()
-        StoreSurahNameFontProvider(get()) {
+        StoreSurahNameFontProvider(get<MushafFontEditions>().store(MushafEdition.V2)) {
             withContext(Dispatchers.IO) { cache.surahNamesTtf() }?.let { SurahNameFont(file = it.path) }
         }
     }

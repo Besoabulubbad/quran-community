@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import app.qurancommunity.core.designsystem.AppTheme
+import app.qurancommunity.core.designsystem.ThemeMode
 import app.qurancommunity.core.designsystem.component.AyahAction
 import app.qurancommunity.core.designsystem.component.AyahSheet
 import app.qurancommunity.core.designsystem.component.BandMark
@@ -37,12 +38,15 @@ import app.qurancommunity.core.designsystem.tokens.Layout
 import app.qurancommunity.core.designsystem.tokens.Space
 import app.qurancommunity.core.domain.AyahAbout
 import app.qurancommunity.core.domain.MushafFonts
+import app.qurancommunity.core.domain.PageMargins
+import app.qurancommunity.core.domain.PageTheme
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.localization.AppFormatter
 import app.qurancommunity.core.localization.LocalAppLanguage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
+import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.RevelationPlace
 import app.qurancommunity.core.model.drawnWith
@@ -86,6 +90,7 @@ import app.qurancommunity.feature.mushaf.resources.reader_retry
 import app.qurancommunity.feature.mushaf.resources.reader_save
 import app.qurancommunity.feature.mushaf.resources.reader_saved
 import app.qurancommunity.feature.mushaf.resources.reader_search
+import app.qurancommunity.feature.mushaf.resources.reader_settings
 import app.qurancommunity.feature.mushaf.resources.reader_share
 import app.qurancommunity.feature.mushaf.resources.reader_share_ref
 import app.qurancommunity.feature.mushaf.resources.reader_sheet_title
@@ -109,8 +114,35 @@ fun MushafScreen(
 ) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
+    // «كالتطبيق» keeps the app's theme as it is; «فاتح» and «داكن» override it for the reader alone.
+    when (state.look.theme) {
+        PageTheme.System -> ReaderContent(state, format, onIntent, modifier, reducedMotion)
+        PageTheme.Light -> AppTheme(mode = ThemeMode.Light) {
+            ReaderContent(state, format, onIntent, modifier, reducedMotion)
+        }
+        PageTheme.Dark -> AppTheme(mode = ThemeMode.Dark) {
+            ReaderContent(state, format, onIntent, modifier, reducedMotion)
+        }
+    }
+}
+
+@Composable
+private fun ReaderContent(
+    state: MushafUiState,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    modifier: Modifier,
+    reducedMotion: Boolean,
+) {
     Box(modifier.fillMaxSize()) {
         Reader(state, format, onIntent)
+        ModalSheet(
+            visible = state.settingsOpen,
+            onDismiss = { onIntent(MushafIntent.Settings(open = false)) },
+            reducedMotion = reducedMotion,
+        ) {
+            ReadingSettingsSheet(state.look, format) { onIntent(MushafIntent.Choose(it)) }
+        }
         ModalSheet(
             visible = state.selected != null && state.about != null,
             onDismiss = { onIntent(MushafIntent.CloseSheet) },
@@ -123,7 +155,7 @@ fun MushafScreen(
             onDismiss = { onIntent(MushafIntent.AnswerMobileData(allow = false)) },
             reducedMotion = reducedMotion,
         ) {
-            MobileDataQuestion(format, onIntent)
+            MobileDataQuestion(state.look.style, format, onIntent)
         }
         // Over the sheet, so the confirmation is seen while the sheet is open.
         Notice(state.notice, onIntent, Modifier.align(Alignment.TopCenter))
@@ -143,7 +175,9 @@ private fun Reader(state: MushafUiState, format: AppFormatter, onIntent: (Mushaf
                 surahs = stringResource(Res.string.reader_surahs),
                 search = stringResource(Res.string.reader_search),
                 index = stringResource(Res.string.reader_index),
+                settings = stringResource(Res.string.reader_settings),
             ),
+            onSettings = { onIntent(MushafIntent.Settings(open = true)) },
             onBack = { onIntent(MushafIntent.Back) },
             onSurahs = { onIntent(MushafIntent.OpenIndex) },
             onSearch = { onIntent(MushafIntent.OpenSearch) },
@@ -185,7 +219,8 @@ private fun Pages(
         val names = rememberSurahNameFontFamily(state.surahNames)
         val basmalaFont = state.fonts[MushafViewModel.BASMALA_PAGE] ?: PageFont.Fallback
         val basmalaFamily = (basmalaFont as? PageFont.Exact)?.let { rememberMushafFontFamily(it) }
-        Box(Modifier.fillMaxSize().padding(horizontal = Space.s8, vertical = Space.s8)) {
+        val side = if (state.look.margins == PageMargins.Narrow) Space.s8 else Layout.screenPadding
+        Box(Modifier.fillMaxSize().padding(horizontal = side, vertical = Space.s8)) {
             when (val page = state.pages[number]) {
                 is ScreenState.Content -> PrintedPage(
                     lines = lines(page.data, state.highlight, state.selected, font, basmalaFont, format),
@@ -322,8 +357,8 @@ private fun FontsLine(state: MushafUiState, format: AppFormatter) {
 
 /** The one-time question on mobile data (ADR 0013): the size, then «نزّل الآن» or «على Wi-Fi فقط». */
 @Composable
-private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
-    val megabytes = MushafFonts.TOTAL_BYTES / BYTES_PER_MEGABYTE
+private fun MobileDataQuestion(style: MushafStyle, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+    val megabytes = MushafFonts.totalBytes(style) / BYTES_PER_MEGABYTE
     BasicText(
         stringResource(Res.string.reader_fonts_title),
         style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
@@ -344,8 +379,6 @@ private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) ->
         kind = ButtonKind.Text,
     )
 }
-
-private const val BYTES_PER_MEGABYTE = 1024L * 1024
 
 /** «الجزء ٢٩ ، الحزب ٥٧ ، الربع ١». */
 @Composable
