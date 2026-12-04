@@ -137,3 +137,9 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - «الهوامش»: «ضيقة» / «عادية».
     - «لون الصفحة»: «كالتطبيق» / «فاتح» / «داكن».
     Every choice applies at once. While a new style downloads, each page switches as it arrives. Back closes any open sheet before the screen; this applies to every `ModalSheet`.
+39. **Selecting ayahs in the reader, like Quran.com (owner, 2026-12-03).**
+    - A tap selects the whole ayah and lights it as one band per line, from its first word to its last, gaps included (on `selection`).
+    - The ayah's sheet opens without a scrim, so the page stays live. Tapping another ayah moves the selection and the sheet, and tapping between words clears it.
+    - A long press marks an ayah. The sheet shows it with «اضغط مطولًا على آية أخرى لتحديد ما بينهما». A long press on another ayah, on any page, selects every ayah between the two in Mushaf order.
+    - The range's sheet is titled «المائدة ١–٢», or «البقرة ٢٨٦ – آل عمران ٣» across surahs. It has شارك and انسخ, which carry every ayah's words from the text and then «سورة المائدة ، الآيات ١–٢». The confirmation reads «نُسخت الآيات».
+    - A sheet takes every touch on it, so nothing falls through to the page.

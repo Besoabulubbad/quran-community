@@ -80,6 +80,7 @@ import app.qurancommunity.feature.mushaf.resources.reader_juz
 import app.qurancommunity.feature.mushaf.resources.reader_meccan
 import app.qurancommunity.feature.mushaf.resources.reader_medinan
 import app.qurancommunity.feature.mushaf.resources.reader_notice_copied
+import app.qurancommunity.feature.mushaf.resources.reader_notice_copied_many
 import app.qurancommunity.feature.mushaf.resources.reader_notice_removed
 import app.qurancommunity.feature.mushaf.resources.reader_notice_saved
 import app.qurancommunity.feature.mushaf.resources.reader_of
@@ -147,8 +148,17 @@ private fun ReaderContent(
             visible = state.selected != null && state.about != null,
             onDismiss = { onIntent(MushafIntent.CloseSheet) },
             reducedMotion = reducedMotion,
+            scrim = false, // the page stays live: tapping another ayah moves the selection
         ) {
             state.about?.let { about -> Sheet(about, state.saved, format, onIntent) }
+        }
+        ModalSheet(
+            visible = state.range != null && state.passage != null,
+            onDismiss = { onIntent(MushafIntent.CloseSheet) },
+            reducedMotion = reducedMotion,
+            scrim = false, // the page stays live: a long press on another ayah ends the range
+        ) {
+            state.passage?.let { passage -> RangeSheet(passage, waiting = state.anchor != null, format, onIntent) }
         }
         ModalSheet(
             visible = state.askMobileData,
@@ -223,11 +233,13 @@ private fun Pages(
         Box(Modifier.fillMaxSize().padding(horizontal = side, vertical = Space.s8)) {
             when (val page = state.pages[number]) {
                 is ScreenState.Content -> PrintedPage(
-                    lines = lines(page.data, state.highlight, state.selected, font, basmalaFont, format),
+                    lines = lines(page.data, state.highlight, selection(state), font, basmalaFont, format),
                     pageFont = family,
                     surahNames = names,
                     basmalaFont = basmalaFamily,
                     onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
+                    onWordLongPress = { line, word -> onIntent(MushafIntent.LongPressWord(number, line, word)) },
+                    onEmptyTap = { onIntent(MushafIntent.CloseSheet) },
                 )
                 is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
                 ScreenState.Loading, ScreenState.Empty, null -> Unit
@@ -236,12 +248,16 @@ private fun Pages(
     }
 }
 
+/** Whether an ayah is lit as selected: the tapped one, or one in the long-pressed range. */
+private fun selection(state: MushafUiState): (AyahKey) -> Boolean =
+    { key -> key == state.selected || state.range?.contains(key) == true }
+
 /** The page's lines for the printed page: the surah bands, the basmala, and the words (the arrival verse lit). */
 @Composable
 private fun lines(
     page: ReaderPage,
     highlight: AyahKey?,
-    selected: AyahKey?,
+    selected: (AyahKey) -> Boolean,
     font: PageFont,
     basmalaFont: PageFont,
     format: AppFormatter,
@@ -279,7 +295,7 @@ private fun lines(
                 words = line.words.map { it.drawnWith(font) },
                 centered = line.centered,
                 highlighted = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == highlight },
-                selected = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == selected },
+                selected = line.words.indices.filterTo(HashSet()) { selected(line.words[it].ayah) },
             )
         }
     }
@@ -330,6 +346,7 @@ private fun Notice(notice: Notice?, onIntent: (MushafIntent) -> Unit, modifier: 
         Notice.Saved -> stringResource(Res.string.reader_notice_saved)
         Notice.Removed -> stringResource(Res.string.reader_notice_removed)
         Notice.Copied -> stringResource(Res.string.reader_notice_copied)
+        Notice.CopiedMany -> stringResource(Res.string.reader_notice_copied_many)
     }
     Box(modifier.padding(Layout.screenPadding)) {
         Toast(text, icon = if (notice == Notice.Saved) AppIcon.Saved else AppIcon.Done)

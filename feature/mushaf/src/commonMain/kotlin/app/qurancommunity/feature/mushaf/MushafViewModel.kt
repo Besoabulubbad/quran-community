@@ -5,6 +5,7 @@ import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.domain.AyahActions
 import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
+import app.qurancommunity.core.domain.MushafOrder
 import app.qurancommunity.core.domain.ReadMushaf
 import app.qurancommunity.core.domain.ReaderSettings
 import app.qurancommunity.core.model.AyahKey
@@ -57,17 +58,27 @@ class MushafViewModel(
         MushafIntent.Back -> sendEffect(MushafEffect.Back)
         MushafIntent.OpenIndex -> sendEffect(MushafEffect.OpenElsewhere(listOf(QuranHubKey)))
         MushafIntent.OpenSearch -> sendEffect(MushafEffect.OpenElsewhere(listOf(MushafSearchKey())))
-        is MushafIntent.TapWord -> tap(intent.page, intent.line, intent.word)
+        is MushafIntent.Selecting -> selecting(intent)
+        is MushafIntent.SheetAction -> sheet(intent)
+        is MushafIntent.Reading -> reading(intent)
+    }
+
+    private fun selecting(intent: MushafIntent.Selecting) = when (intent) {
+        is MushafIntent.TapWord -> keyAt(intent.page, intent.line, intent.word)?.let(::select) ?: Unit
+        is MushafIntent.LongPressWord -> keyAt(intent.page, intent.line, intent.word)?.let(::mark) ?: Unit
+    }
+
+    private fun sheet(intent: MushafIntent.SheetAction) = when (intent) {
         MushafIntent.CloseSheet -> close()
         MushafIntent.ToggleSave -> toggleSave()
         is MushafIntent.Share -> sendEffect(MushafEffect.Share(intent.text))
         is MushafIntent.Copy -> {
             sendEffect(MushafEffect.Copy(intent.text))
-            setState { copy(notice = Notice.Copied) }
+            val many = currentState.range?.let { it.from != it.to } == true
+            setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied) }
         }
         MushafIntent.Ask -> ask()
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
-        is MushafIntent.Reading -> reading(intent)
     }
 
     private fun reading(intent: MushafIntent.Reading) = when (intent) {
@@ -110,11 +121,16 @@ class MushafViewModel(
     }
 
     /** The tapped word's whole ayah is selected; the sheet opens with what it says about it. */
-    private fun tap(page: Int, line: Int, word: Int) {
-        val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return
-        val words = loaded.page.lines.getOrNull(line) as? MushafLine.Words ?: return
-        val key = words.words.getOrNull(word)?.ayah ?: return
-        setState { copy(selected = key, about = null) }
+    /** The ayah of the word at [line] and [word] on [page], if that page is loaded. */
+    private fun keyAt(page: Int, line: Int, word: Int): AyahKey? {
+        val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return null
+        val words = loaded.page.lines.getOrNull(line) as? MushafLine.Words ?: return null
+        return words.words.getOrNull(word)?.ayah
+    }
+
+    /** A tap selects the ayah (moving any selection there) and its sheet shows what it is. */
+    private fun select(key: AyahKey) {
+        setState { copy(selected = key, about = null, range = null, anchor = null, passage = null) }
         viewModelScope.launch {
             val about = (actions.about(key) as? AppResult.Success)?.value
             if (currentState.selected == key) setState { copy(about = about) }
@@ -123,9 +139,28 @@ class MushafViewModel(
         savedJob = viewModelScope.launch { actions.saved(key).collect { saved -> setState { copy(saved = saved) } } }
     }
 
+    /** A long press: the first marks one ayah; the next selects every ayah from the mark to this one. */
+    private fun mark(key: AyahKey) {
+        savedJob?.cancel()
+        val anchor = currentState.anchor
+        val span = if (anchor == null) {
+            AyahSpan(key, key)
+        } else if (MushafOrder.compare(anchor, key) <= 0) {
+            AyahSpan(anchor, key)
+        } else {
+            AyahSpan(key, anchor)
+        }
+        val waiting = if (anchor == null) key else null
+        setState { copy(selected = null, about = null, range = span, anchor = waiting, passage = null) }
+        viewModelScope.launch {
+            val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value
+            if (currentState.range == span) setState { copy(passage = passage) }
+        }
+    }
+
     private fun close() {
         savedJob?.cancel()
-        setState { copy(selected = null, about = null) }
+        setState { copy(selected = null, about = null, range = null, anchor = null, passage = null) }
     }
 
     private fun toggleSave() {

@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -83,6 +85,8 @@ fun ModalSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
+    /** Without a scrim the page stays live under the sheet (tapping another ayah moves the selection). */
+    scrim: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val enter = if (reducedMotion) {
@@ -102,7 +106,11 @@ fun ModalSheet(
         onBackCompleted = onDismiss,
     )
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        AnimatedVisibility(visible, enter = fadeIn(tween(Durations.fast)), exit = fadeOut(tween(Durations.fast))) {
+        AnimatedVisibility(
+            visible && scrim,
+            enter = fadeIn(tween(Durations.fast)),
+            exit = fadeOut(tween(Durations.fast)),
+        ) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -111,7 +119,8 @@ fun ModalSheet(
             )
         }
         AnimatedVisibility(visible, enter = enter, exit = exit) {
-            SheetSurface(content = content)
+            // The sheet takes every touch on it, so nothing falls through to the page beneath.
+            SheetSurface(Modifier.pointerInput(Unit) { detectTapGestures { } }, content = content)
         }
     }
 }
@@ -132,7 +141,7 @@ data class AyahAction(val icon: AppIcon, val label: String, val onClick: () -> U
 fun AyahSheet(
     title: String,
     actions: List<AyahAction>,
-    ask: AyahAction,
+    ask: AyahAction?,
     modifier: Modifier = Modifier,
     doors: String? = null,
 ) {
@@ -168,17 +177,19 @@ fun AyahSheet(
                 )
             }
         }
-        Divider()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = Size.touchMin)
-                .tappable(RoundedCornerShape(Radius.m), Role.Button, ask.onClick),
-            horizontalArrangement = Arrangement.spacedBy(Space.s8),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(ask.icon, contentDescription = null, tint = colors.accent, size = Size.iconM)
-            BasicText(ask.label, style = AppTheme.text.label.copy(color = colors.accent))
+        if (ask != null) {
+            Divider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Size.touchMin)
+                    .tappable(RoundedCornerShape(Radius.m), Role.Button, ask.onClick),
+                horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(ask.icon, contentDescription = null, tint = colors.accent, size = Size.iconM)
+                BasicText(ask.label, style = AppTheme.text.label.copy(color = colors.accent))
+            }
         }
     }
 }

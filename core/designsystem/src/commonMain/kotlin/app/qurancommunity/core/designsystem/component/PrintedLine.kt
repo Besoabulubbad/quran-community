@@ -1,7 +1,7 @@
 package app.qurancommunity.core.designsystem.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +28,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -97,6 +102,8 @@ fun PrintedPage(
     surahNames: FontFamily? = null,
     basmalaFont: FontFamily? = null,
     onWordTap: ((line: Int, word: Int) -> Unit)? = null,
+    onWordLongPress: ((line: Int, word: Int) -> Unit)? = null,
+    onEmptyTap: (() -> Unit)? = null,
 ) {
     val quran = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
     // The page's own font draws its words (glyph codes); the basmala and the bands stay in the bundled fonts, since a
@@ -108,7 +115,13 @@ fun PrintedPage(
     val density = LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val described = if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier
-        BoxWithConstraints(modifier.fillMaxSize().then(described)) {
+        // A tap between words (the words' own taps come first) clears the selection.
+        val empty = if (onEmptyTap != null) {
+            Modifier.pointerInput(onEmptyTap) { detectTapGestures { onEmptyTap() } }
+        } else {
+            Modifier
+        }
+        BoxWithConstraints(modifier.fillMaxSize().then(described).then(empty)) {
             val widthPx = constraints.maxWidth
             val heightPx = constraints.maxHeight
             val fitted = remember(lines, widthPx, heightPx, base, basmalaBase, density) {
@@ -118,7 +131,10 @@ fun PrintedPage(
             // Every line sits in an equal share of the page's height, as the printed page's lines do.
             Column(Modifier.fillMaxSize()) {
                 lines.forEachIndexed { index, line ->
-                    val tap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } }
+                    val tap = WordTaps(
+                        onTap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } },
+                        onLongPress = onWordLongPress?.let { pressed -> { word: Int -> pressed(index, word) } },
+                    )
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         PageLine(line, fitted, slot, surahNames, tap)
                     }
@@ -135,14 +151,14 @@ private fun PageLine(
     fitted: Fitted,
     slot: Dp,
     surahNames: FontFamily?,
-    onTap: ((word: Int) -> Unit)?,
+    taps: WordTaps,
 ) {
     when (line) {
-        is PrintedLine.Words -> WordsLine(line, fitted.words, onTap)
+        is PrintedLine.Words -> WordsLine(line, fitted.words, taps)
         is PrintedLine.Basmala -> WordsLine(
             PrintedLine.Words(line.words, centered = true),
             fitted.basmala.copy(color = fitted.words.color),
-            null,
+            WordTaps(),
         )
         is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames)
     }
@@ -184,11 +200,33 @@ private class Fitted(val words: TextStyle, val basmala: TextStyle, val lineHeigh
 /** The printed basmala spans about half the line. */
 private const val BASMALA_WIDTH_SHARE = 0.5f
 
-/** A line of words; tapping a word (when [onTap] is given) tells which, so the reader can select its ayah. */
+/** What a word does when tapped or long-pressed (the reader selects its ayah, or starts or ends a range). */
+private class WordTaps(val onTap: ((word: Int) -> Unit)? = null, val onLongPress: ((word: Int) -> Unit)? = null)
+
+/**
+ * A line of words. The [PrintedLine.Words.selected] words are lit as one band on `selection`, from the first to the
+ * last, the gaps between them included, as a selected ayah reads in the printed page.
+ */
 @Composable
-private fun WordsLine(line: PrintedLine.Words, style: TextStyle, onTap: ((word: Int) -> Unit)?) {
+private fun WordsLine(line: PrintedLine.Words, style: TextStyle, taps: WordTaps) {
+    val selection = AppTheme.colors.selection
+    val haptics = LocalHapticFeedback.current
+    // Each word's start and end on the line, to draw the band behind the selected run.
+    val spans = remember(line.words) { mutableStateMapOf<Int, Pair<Float, Float>>() }
+    val band = Modifier.drawBehind {
+        val lit = line.selected.mapNotNull { spans[it] }
+        if (lit.isNotEmpty()) {
+            val start = lit.minOf { it.first }
+            drawRoundRect(
+                selection,
+                topLeft = Offset(start, 0f),
+                size = Size(lit.maxOf { it.second } - start, size.height),
+                cornerRadius = CornerRadius(Radius.s.toPx()),
+            )
+        }
+    }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(band),
         horizontalArrangement = if (line.centered) {
             Arrangement.spacedBy(Space.s4, Alignment.CenterHorizontally)
         } else {
@@ -198,13 +236,18 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, onTap: ((word: 
     ) {
         line.words.forEachIndexed { index, word ->
             val color = if (index in line.highlighted) AppTheme.colors.accent else AppTheme.colors.text
-            val selected = if (index in line.selected) {
-                Modifier.background(AppTheme.colors.selection, RoundedCornerShape(Radius.s))
-            } else {
-                Modifier
-            }
-            val tap = if (onTap != null) {
-                Modifier.clickable(interactionSource = null, indication = null) { onTap(index) }
+            val tap = if (taps.onTap != null || taps.onLongPress != null) {
+                Modifier.combinedClickable(
+                    interactionSource = null,
+                    indication = null,
+                    onLongClick = taps.onLongPress?.let { pressed ->
+                        {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            pressed(index)
+                        }
+                    },
+                    onClick = { taps.onTap?.invoke(index) },
+                )
             } else {
                 Modifier
             }
@@ -214,7 +257,9 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, onTap: ((word: 
                 style = style.copy(color = color),
                 maxLines = 1,
                 overflow = TextOverflow.Visible,
-                modifier = selected.then(tap),
+                modifier = Modifier
+                    .onPlaced { spans[index] = it.positionInParent().x to it.positionInParent().x + it.size.width }
+                    .then(tap),
             )
         }
     }

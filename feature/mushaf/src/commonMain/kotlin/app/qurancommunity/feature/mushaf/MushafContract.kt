@@ -2,8 +2,10 @@ package app.qurancommunity.feature.mushaf
 
 import app.qurancommunity.core.domain.AyahAbout
 import app.qurancommunity.core.domain.FontsProgress
+import app.qurancommunity.core.domain.MushafOrder
 import app.qurancommunity.core.domain.PageMargins
 import app.qurancommunity.core.domain.PageTheme
+import app.qurancommunity.core.domain.Passage
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafStyle
@@ -34,8 +36,18 @@ data class MushafUiState(
     val askMobileData: Boolean = false,
     val surahNames: SurahNameFont? = null,
     val settingsOpen: Boolean = false,
+    /** Ayahs selected by long presses, first to last in Mushaf order; [anchor] waits for the second press. */
+    val range: AyahSpan? = null,
+    val anchor: AyahKey? = null,
+    val passage: Passage? = null,
     val look: ReadingLook = ReadingLook(),
 ) : UiState
+
+/** A run of ayahs in Mushaf order, [from] to [to] inclusive. */
+data class AyahSpan(val from: AyahKey, val to: AyahKey) {
+    operator fun contains(key: AyahKey): Boolean =
+        MushafOrder.compare(from, key) <= 0 && MushafOrder.compare(key, to) <= 0
+}
 
 /** The reading settings as chosen (ADR 0023): the letters' style, the margins and the page's theme. */
 data class ReadingLook(
@@ -52,7 +64,7 @@ sealed interface ReadingChoice {
 }
 
 /** The short confirmation after an action (design v8 §6 Toast). */
-enum class Notice { Saved, Removed, Copied }
+enum class Notice { Saved, Removed, Copied, CopiedMany }
 
 sealed interface MushafIntent : UiIntent {
     /** [page] is on screen; [turned] when the reader swiped to it (it then becomes the reading's place). */
@@ -63,13 +75,25 @@ sealed interface MushafIntent : UiIntent {
     data object OpenSearch : MushafIntent
 
     /** A word was tapped: its whole ayah is selected and the ayah sheet opens (design v8 C3; word tap is off). */
-    data class TapWord(val page: Int, val line: Int, val word: Int) : MushafIntent
-    data object CloseSheet : MushafIntent
-    data object ToggleSave : MushafIntent
-    data class Share(val text: String) : MushafIntent
-    data class Copy(val text: String) : MushafIntent
-    data object Ask : MushafIntent
-    data object NoticeShown : MushafIntent
+    data class TapWord(val page: Int, val line: Int, val word: Int) : Selecting
+
+    /**
+     * A long press: the first marks its ayah, the second (on any page) selects every ayah between the two, to copy or
+     * share them together.
+     */
+    data class LongPressWord(val page: Int, val line: Int, val word: Int) : Selecting
+
+    /** Choosing ayahs on the page. */
+    sealed interface Selecting : MushafIntent
+
+    /** The open sheet's actions on the chosen ayah or ayahs. */
+    sealed interface SheetAction : MushafIntent
+    data object CloseSheet : SheetAction
+    data object ToggleSave : SheetAction
+    data class Share(val text: String) : SheetAction
+    data class Copy(val text: String) : SheetAction
+    data object Ask : SheetAction
+    data object NoticeShown : SheetAction
 
     /** «إعدادات القراءة» opens, closes, or one of its settings changes. */
     sealed interface Reading : MushafIntent
