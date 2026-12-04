@@ -124,8 +124,13 @@ object Woff {
     private const val PALETTES_AT = 4
     private const val PALETTE_INDICES_AT = 12
 
-    /** The TrueType hinting programs. */
-    val HINTING: Set<String> = setOf("fpgm", "prep", "cvt ")
+    /**
+     * The TrueType hinting programs, and the per-size widths the hinting produced ('hdmx', 'LTSH'). FreeType takes a
+     * glyph's width from 'hdmx' when the text size has an entry there, and 'hdmx' keeps each width in one byte: at 75
+     * ppem (a Galaxy S25 with display zoom) «ٱلْمَغْضُوبِ», 290 px wide, measured 34, and الفاتحة's last lines
+     * overlapped. Without them every width comes from the outlines' own advances ('hmtx').
+     */
+    val HINTING: Set<String> = setOf("fpgm", "prep", "cvt ", "hdmx", "LTSH")
 
     /** The colour tables: without them a colour font draws its glyphs in the text's colour. */
     val COLOUR: Set<String> = setOf("COLR", "CPAL")

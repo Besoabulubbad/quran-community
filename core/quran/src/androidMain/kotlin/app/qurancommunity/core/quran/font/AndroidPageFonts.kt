@@ -42,7 +42,8 @@ class AndroidPageFontCache internal constructor(
 ) {
     constructor(context: Context, editions: MushafFontEditions) : this(editions, File(context.cacheDir, DIRECTORY)) {
         // Fonts cached before hinting was dropped draw some glyphs mangled: rebuild them.
-        File(context.cacheDir, HINTED_DIRECTORY).deleteRecursively()
+        // Earlier caches: hinted, then still with the hinting's per-size widths ('hdmx').
+        OLD_DIRECTORIES.forEach { File(context.cacheDir, it).deleteRecursively() }
     }
 
     /** The page's TTF file in [style], or null when that edition's page is not downloaded. */
@@ -107,8 +108,8 @@ class AndroidPageFontCache internal constructor(
 
     private companion object {
         const val DEFAULT_KEEP = 30
-        const val DIRECTORY = "mushaf-ttf-unhinted"
-        const val HINTED_DIRECTORY = "mushaf-ttf"
+        const val DIRECTORY = "mushaf-ttf-outline-widths"
+        val OLD_DIRECTORIES = listOf("mushaf-ttf", "mushaf-ttf-unhinted")
 
         /** Not ".ttf", so pruning the page cache leaves it alone. */
         const val SURAH_NAMES_TTF = "sura_names.font"
