@@ -10,6 +10,8 @@ kotlin {
             api(project(":core:common"))
             api(libs.koin.core) // audioModule is public
             api(libs.kotlinx.coroutines.core) // RecitationPlayer.state is a StateFlow
+            implementation(libs.ktor.client.core) // calls the recitation function (ADR 0007)
+            implementation(libs.kotlinx.serialization.json)
         }
         androidMain.dependencies {
             // The recitation's player and its media session (ADR 0024).
@@ -18,10 +20,16 @@ kotlin {
             implementation(libs.guava) // MediaController.Builder.buildAsync returns a ListenableFuture
             implementation(libs.media3.common)
             implementation(libs.androidx.core)
+            implementation(libs.ktor.client.okhttp)
+        }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.ktor.http) // HttpStatusCode in the source's tests
         }
     }
 }
