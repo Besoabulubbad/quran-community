@@ -19,7 +19,7 @@ fun rememberMushafFontFamily(font: PageFont): FontFamily {
     val fallback = FontFamily(Font(Res.font.digital_khatt_v2, FontWeight.Normal))
     return when (font) {
         PageFont.Fallback -> fallback
-        is PageFont.Exact -> remember(font.page, font.file, font.bytes) { exactPageFontFamily(font) }
+        is PageFont.Exact -> remember(font.page, font.style, font.file, font.bytes) { exactPageFontFamily(font) }
     }
 }
 

@@ -2,12 +2,16 @@ package app.qurancommunity.feature.mushaf
 
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.data.CollectionsRepository
+import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.data.ReadingRepository
 import app.qurancommunity.core.domain.AyahActions
 import app.qurancommunity.core.domain.FontsProgress
 import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
+import app.qurancommunity.core.domain.PageMargins
+import app.qurancommunity.core.domain.PageTheme
 import app.qurancommunity.core.domain.ReadMushaf
+import app.qurancommunity.core.domain.ReaderSettings
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.AyahPosition
@@ -18,6 +22,7 @@ import app.qurancommunity.core.model.HizbPosition
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.MushafPosition
+import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.QuranWord
 import app.qurancommunity.core.model.RevelationPlace
@@ -104,6 +109,12 @@ class MushafViewModelTest {
 
     /** Page fonts: every page is on the fallback until [saved] says otherwise. */
     private class Fonts(var answer: MobileData = MobileData.NotAsked) : MushafFonts {
+        override val style = MutableStateFlow(MushafStyle.Printed)
+        val begun = mutableListOf<MushafStyle>()
+        override suspend fun choose(style: MushafStyle) {
+            this.style.value = style
+            begun += style
+        }
         val saved = MutableStateFlow<Set<Int>>(emptySet())
         val answers = mutableListOf<Boolean>()
         override fun font(page: Int): Flow<PageFont> =
@@ -118,6 +129,18 @@ class MushafViewModelTest {
         }
     }
 
+    /** Preferences in memory. */
+    private class Prefs : PreferencesRepository {
+        private val values = MutableStateFlow<Map<String, String>>(emptyMap())
+        override fun observe(key: String): Flow<String?> = values.map { it[key] }
+        override suspend fun put(key: String, value: String) {
+            values.value = values.value + (key to value)
+        }
+        override suspend fun remove(key: String) {
+            values.value = values.value - key
+        }
+    }
+
     private class Network(private val metered: Boolean) : NetworkInfo {
         override fun metered(): Boolean = metered
     }
@@ -128,13 +151,39 @@ class MushafViewModelTest {
         collections: Collections = Collections(),
         fonts: MushafFonts = Fonts(),
         metered: Boolean = false,
+        prefs: PreferencesRepository = Prefs(),
     ) = MushafViewModel(
         key,
         ReadMushaf(quran, reading),
         AyahActions(quran, study, collections),
         fonts,
         Network(metered),
+        ReaderSettings(prefs),
     )
+
+    @Test
+    fun the_reading_settings_open_and_each_choice_applies_and_is_kept() = runAppTest {
+        val fonts = Fonts()
+        val prefs = Prefs()
+        val model = model(MushafKey(page = 40), Reading(), fonts = fonts, prefs = prefs)
+        testScheduler.advanceUntilIdle()
+        assertEquals(ReadingLook(), model.state.value.look, "المطبوع، ضيقة، كالتطبيق by default")
+
+        model.onIntent(MushafIntent.Settings(open = true))
+        assertEquals(true, model.state.value.settingsOpen)
+        model.onIntent(MushafIntent.Choose(ReadingChoice.Style(MushafStyle.Tajweed)))
+        model.onIntent(MushafIntent.Choose(ReadingChoice.Margins(PageMargins.Normal)))
+        model.onIntent(MushafIntent.Choose(ReadingChoice.Theme(PageTheme.Dark)))
+        testScheduler.advanceUntilIdle()
+        assertEquals(ReadingLook(MushafStyle.Tajweed, PageMargins.Normal, PageTheme.Dark), model.state.value.look)
+        assertEquals(listOf(MushafStyle.Tajweed), fonts.begun, "the new style's download starts")
+        model.onIntent(MushafIntent.Settings(open = false))
+        assertEquals(false, model.state.value.settingsOpen)
+
+        val again = model(MushafKey(page = 40), Reading(), fonts = fonts, prefs = prefs)
+        testScheduler.advanceUntilIdle()
+        assertEquals(PageMargins.Normal, again.state.value.look.margins, "kept on the device")
+    }
 
     @Test
     fun a_page_is_drawn_in_its_exact_font_the_moment_it_is_saved() = runAppTest {

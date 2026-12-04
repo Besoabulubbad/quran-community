@@ -26,9 +26,8 @@ class FontDownloadWorkerTest {
     private val woff = TestFonts.woff(TestFonts.tables(listOf(0xFC41)))
 
     private fun worker(fetcher: FontFetcher, attempt: Int = 0): FontDownloadWorker {
-        val store = PageFontStore(MemoryFontFiles()) { setOf(0xFC41) }
         return TestListenableWorkerBuilder<FontDownloadWorker>(context)
-            .setWorkerFactory(FontWorkerFactory(PageFontDownloader(store, fetcher)))
+            .setWorkerFactory(FontWorkerFactory(testEditions(fetcher)))
             .setRunAttemptCount(attempt)
             .build()
     }

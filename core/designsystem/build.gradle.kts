@@ -15,6 +15,7 @@ kotlin {
             api(libs.compose.animationCore)
             // The bundled fonts (Font(Res.font.…)).
             implementation(libs.compose.components.resources)
+            implementation(libs.navigationevent.compose) // Back closes an open sheet first
         }
     }
 }

@@ -132,3 +132,8 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - The page's side margin is `Space.s8`, so the text is larger.
     - The surah name stays inside its cartouche.
     - Words are never clipped, so marks and the basmala's sweep draw in full.
+38. **«إعدادات القراءة» (ADR 0023).** Opened from a gear in the reader's top bar, between search and the index. It is a sheet with three segmented controls:
+    - «خط المصحف»: «المطبوع» / «الأرق» / «التجويد». A line under it says what the style is and its size, for example «خط مصحف المدينة كما طُبع ، نحو ١٠٤ م.ب تُنزَّل مرة واحدة».
+    - «الهوامش»: «ضيقة» / «عادية».
+    - «لون الصفحة»: «كالتطبيق» / «فاتح» / «داكن».
+    Every choice applies at once. While a new style downloads, each page switches as it arrives. Back closes any open sheet before the screen; this applies to every `ModalSheet`.

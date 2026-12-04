@@ -2,20 +2,23 @@ package app.qurancommunity.core.quran
 
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
+import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.quran.db.QuranDatabase
 import app.qurancommunity.core.quran.font.FontDownloadScheduler
 import app.qurancommunity.core.quran.font.FontFetcher
-import app.qurancommunity.core.quran.font.FontFiles
+import app.qurancommunity.core.quran.font.FontFilesFor
 import app.qurancommunity.core.quran.font.IosFontFetcher
 import app.qurancommunity.core.quran.font.IosFontFiles
 import app.qurancommunity.core.quran.font.IosFontScheduler
+import app.qurancommunity.core.quran.font.MushafEdition
+import app.qurancommunity.core.quran.font.MushafFontEditions
 import app.qurancommunity.core.quran.font.PageFontProvider
-import app.qurancommunity.core.quran.font.PageFontStore
 import app.qurancommunity.core.quran.font.StorePageFontProvider
 import app.qurancommunity.core.quran.font.StoreSurahNameFontProvider
 import app.qurancommunity.core.quran.font.SurahNameFontProvider
+import app.qurancommunity.core.quran.font.Woff
 import co.touchlab.sqliter.DatabaseConfiguration
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -93,19 +96,33 @@ internal class IosQuranStorage(
 
 internal actual val quranStorageModule: Module = module {
     single<QuranStorage> { IosQuranStorage() }
-    single<FontFiles> { IosFontFiles.forEdition(MUSHAF_EDITION) }
+    single<FontFilesFor> { FontFilesFor { IosFontFiles.forEdition(it.directory) } }
     single<FontFetcher> { IosFontFetcher() }
     single<FontDownloadScheduler> { IosFontScheduler(get()) }
     single<SurahNameFontProvider> {
-        val store = get<PageFontStore>()
+        val store = get<MushafFontEditions>().store(MushafEdition.V2)
         StoreSurahNameFontProvider(store) {
             withContext(Dispatchers.Default) { store.readSurahNames() }?.let { SurahNameFont(bytes = it) }
         }
     }
     single<PageFontProvider> {
-        val store = get<PageFontStore>()
-        StorePageFontProvider(store, get()) { page ->
-            withContext(Dispatchers.Default) { store.read(page) }?.let { PageFont.Exact(page, bytes = it) }
+        val editions = get<MushafFontEditions>()
+        StorePageFontProvider(editions) { page, style ->
+            withContext(Dispatchers.Default) { iosPageFont(editions, page, style) }
+                ?.let { PageFont.Exact(page, bytes = it, style = style) }
         }
     }
+}
+
+/**
+ * The bytes iOS draws [page] from in [style]: V2's WOFF as stored; V4's TTF without its hinting, and without its colour
+ * tables unless tajweed is drawn in colour.
+ */
+private fun iosPageFont(editions: MushafFontEditions, page: Int, style: MushafStyle): ByteArray? {
+    val edition = MushafEdition.of(style)
+    val store = editions.store(edition)
+    if (edition == MushafEdition.V2) return store.read(page)
+    val font = store.decoded(page) ?: return null
+    val drop = if (style == MushafStyle.Tajweed) Woff.HINTING else Woff.HINTING + Woff.COLOUR
+    return Woff.without(font, drop)
 }
