@@ -85,9 +85,11 @@ object Woff {
         return Sfnt(ttf, tables)
     }
 
-    /** [font] rebuilt without the tables in [drop]. */
-    fun without(font: Sfnt, drop: Set<String>): ByteArray {
-        val kept = font.tables.filterKeys { it !in drop }
+    /** [font] rebuilt without the tables in [drop], and with colour palette [palette] as its default. */
+    fun without(font: Sfnt, drop: Set<String>, palette: Int = 0): ByteArray {
+        val kept = font.tables.filterKeys { it !in drop }.mapValues { (tag, table) ->
+            if (tag == "CPAL" && palette != 0) withDefaultPalette(table, palette) else table
+        }
         val checksums = kept.map { (tag, table) -> checksum(table, zeroAdjustment = tag == "head") }
         return build(font.bytes.u32(0), kept, checksums)
     }
@@ -98,6 +100,29 @@ object Woff {
      * nothing, and the outlines drawn unhinted are the printed ones (as CoreText draws them on iOS).
      */
     fun unhinted(font: Sfnt): ByteArray = without(font, HINTING)
+
+    /**
+     * A CPAL table whose palette [palette] comes first, so it is the one drawn: palette 0 is the default, and Compose
+     * draws a colour font with its default palette. QPC V4's palette 1 is the dark one (white text, lighter colours).
+     */
+    internal fun withDefaultPalette(cpal: ByteArray, palette: Int): ByteArray {
+        val palettes = cpal.u16(PALETTES_AT)
+        require(palette in 0 until palettes) { "The font has $palettes palettes, not ${palette + 1}" }
+        val out = cpal.copyOf()
+        // colorRecordIndices[]: swap the first palette's start with the chosen one's.
+        val first = PALETTE_INDICES_AT
+        val chosen = PALETTE_INDICES_AT + 2 * palette
+        out[first] = cpal[chosen].also { out[chosen] = cpal[first] }
+        out[first + 1] = cpal[chosen + 1].also { out[chosen + 1] = cpal[first + 1] }
+        return out
+    }
+
+    /** QPC V4 tajweed's palettes: 0 for light pages, 1 for dark ones. */
+    const val LIGHT_PALETTE = 0
+    const val DARK_PALETTE = 1
+
+    private const val PALETTES_AT = 4
+    private const val PALETTE_INDICES_AT = 12
 
     /** The TrueType hinting programs. */
     val HINTING: Set<String> = setOf("fpgm", "prep", "cvt ")

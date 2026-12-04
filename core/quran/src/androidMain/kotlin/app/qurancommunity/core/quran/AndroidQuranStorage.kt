@@ -3,6 +3,7 @@ package app.qurancommunity.core.quran
 import android.content.Context
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.quran.db.QuranDatabase
@@ -61,7 +62,12 @@ internal actual val quranStorageModule: Module = module {
     single<PageFontProvider> {
         val cache = get<AndroidPageFontCache>()
         StorePageFontProvider(get()) { page, style ->
-            withContext(Dispatchers.IO) { cache.ttf(page, style) }?.let { PageFont.Exact(page, it.path, style = style) }
+            withContext(Dispatchers.IO) {
+                val light = cache.ttf(page, style) ?: return@withContext null
+                // Tajweed in colour has a dark-palette twin, so it stays readable on dark pages.
+                val dark = if (style == MushafStyle.Tajweed) cache.ttf(page, style, dark = true) else null
+                PageFont.Exact(page, light.path, style = style, darkFile = dark?.path)
+            }
         }
     }
     single { AndroidPageFontCache(get<Context>(), get<MushafFontEditions>()) }
