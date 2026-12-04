@@ -135,11 +135,19 @@ interface AudioFile {
   }[];
 }
 
+/**
+ * Timings that replace Quran Foundation's for a reciter whose own do not match its audio: per surah, the file they
+ * were made for and each ayah's [from, to] in ms.
+ */
+export type CorrectedTimings = Record<string, { audioUrl: string; ayahs: number[][] }>;
+
 export interface Deps {
   tokens: TokenCache;
   env: Environment;
   fetcher: Fetch;
   sleep?: (ms: number) => Promise<void>;
+  /** QUL's timings for علي جابر (src/timings): used when they were made for the very file returned. */
+  corrected?: CorrectedTimings;
 }
 
 /**
@@ -164,7 +172,18 @@ export async function chapterRecitation(deps: Deps, reciter: number, surah: numb
   if (!response.ok) throw new ProxyError(response.status === 404 ? 404 : 502, `content request failed: ${response.status}`);
 
   const file = ((await response.json()) as { audio_file?: AudioFile }).audio_file;
-  if (file?.audio_url === undefined || file.timestamps === undefined || file.timestamps.length === 0) {
+  if (file?.audio_url === undefined) throw new ProxyError(502, "no audio file");
+  const fixed = deps.corrected?.[String(surah)];
+  if (fixed !== undefined && fixed.audioUrl === file.audio_url) {
+    // Quran Foundation's timings for this reciter belong to another recording (docs/research/recitation-timings.md);
+    // QUL's match this file. Their words are not given, so only the ayah is followed.
+    return {
+      surah,
+      audioUrl: file.audio_url,
+      ayahs: fixed.ayahs.map(([from, to], i) => ({ key: `${surah}:${i + 1}`, from, to, words: [] })),
+    };
+  }
+  if (file.timestamps === undefined || file.timestamps.length === 0) {
     throw new ProxyError(502, "no audio file or timings");
   }
   return {
