@@ -55,7 +55,7 @@ export class TokenCache {
     clientSecret: string,
     env: Environment,
     fetcher: Fetch,
-    scope = "content",
+    scope = "content.audio.read",
     now: () => number = Date.now,
   ) {
     this.clientId = clientId;
