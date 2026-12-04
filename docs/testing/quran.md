@@ -1,0 +1,55 @@
+# Testing the Quran: reader, listening and search
+
+The Quran section is the core of an app for people who study. A wrong word, a lit ayah that drifts from the recitation, a line that overlaps, or a tap that does the unexpected each cost the reader's trust. This page says how every change to it is tested.
+
+It applies to `feature/mushaf`, `feature/quran-hub`, `core:quran`, `core:audio`, the reader's parts of `core:designsystem`, and the recitation function. It adds to the [quality bar](../guides/quality-bar.md) and does not replace it.
+
+## The rules
+
+1. **A bug becomes a test first.** It is reproduced in the lowest layer that can show it (unit, ViewModel, UI), then fixed. The PR names the test.
+2. **Check what the reader perceives, not what the code believes.**
+   - The engine being "at the timing" proved nothing when the timings were wrong. The audio check compares timings with the audio itself.
+   - A line that "fits by arithmetic" proves nothing if its words overlap on a device. The page check lays the pages out.
+3. **Every reader change is tried live** on the emulator, with recorded checks (positions, titles, screenshots), and on a phone before release.
+
+## Layers
+
+| Layer | What it covers | Where | When |
+|---|---|---|---|
+| Unit | The Quran engine, search rules, the domain, `RecitationPlayer` (scope, ranges, repeat, seeks), reading settings, selection rules | `commonTest` of each module | Every PR |
+| Whole-Quran proofs | Search is exact on all 6,236 ayahs | `:core:quran:testAndroidHostTest -PsearchProof=true` | Every search, data or source change (CLAUDE.md) |
+| ViewModel | Every reader interaction: tap, re-tap, long press, play the selection, close, full screen, follow the recitation, open elsewhere | `MushafViewModelTest`, `SearchViewModelTest` | Every PR touching the reader or search |
+| Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions, and that the bar never covers the selection | `runComposeUiTest` in `feature/mushaf` tests | Every reader UI change |
+| Page rendering | All 604 pages, V2 and V4, at 4 widths × 3 font scales: no word wider than its share of the line, no line wider than the page or taller than its slot | Host test in `core:designsystem` (real fonts when present, Digital Khatt otherwise) | Every change to `PrintedPage`, the fonts or the layout |
+| Screenshots | Light/dark × 100/130/200% × 320/390 dp | Roborazzi, Android and iOS | Every visual change; new baselines only when reviewed |
+| Recitation data | A reciter's timings against its audio (pauses at ayah ends, length) | `tooling/recitation-check` | When timings or the reciter change, and before release |
+| Performance | Budgets: no frame over 16 ms after first draw on cold start and the first Quran tab; search results within 150 ms of the last key; page turn within 100 ms. Baseline profiles from the same flows | Macrobenchmark module | Every change to start-up, the reader or search; before release |
+| Ease of use | Scripted student flows: open a surah, read, select, play, copy a range, switch tab and return to the same place, full screen, search simple then advanced | Maestro flows run on the emulator | Before each merge to the reader or search; before release |
+| On a phone | The same flows on a real device (the owner's SM-S931B when allowed) | Manual, recorded in the PR | Before release; for bugs seen only on a device |
+
+## Live checks on the emulator
+
+The live checks follow the method that found the listening bugs:
+- **Positions:** read the engine's position from `dumpsys media_session` and the UI from `uiautomator dump`, bracketing each UI read between two position reads.
+- **Expected values:** compare against the data. For the recitation that's the ayah timings; for search, the expected ayahs.
+- **The record:** paste the table into the PR. Failures become tests (rule 1).
+
+## Ease of use: what each reader PR checks
+
+- **One tap does one thing:**
+  - tap an ayah to select it;
+  - tap it again to unselect;
+  - tap between words to clear.
+- **Nothing covers what the reader is looking at:** the ayah bar sits beside the selection, never over it.
+- **Every action is undoable or harmless:** save, then unsave; selection never deletes anything.
+- **The reader never loses its place:** switching tabs, opening search, rotating, or the app being killed leaves the page and the reading where they were.
+- **Large text and small screens:** checked at 200% and 320 dp.
+- **Screen readers:** every action is announced and reachable with TalkBack and VoiceOver.
+
+## Done means
+
+A Quran change is done when:
+- its tests in each relevant layer pass;
+- the local gate passes (`check buildHealth`, the iOS tests, `xcodebuild`);
+- the live checks are recorded in the PR;
+- for user-visible changes, screenshots are reviewed.
