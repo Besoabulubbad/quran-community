@@ -27,8 +27,15 @@ class WoffTest {
     }
 
     @Test
-    fun the_unhinted_font_keeps_every_table_but_the_hinting_programs() {
-        val hinted = (tables + mapOf("cvt " to ByteArray(8), "fpgm" to ByteArray(12), "prep" to ByteArray(4)))
+    fun the_unhinted_font_keeps_every_table_but_the_hinting_and_its_per_size_widths() {
+        val hinting = mapOf(
+            "cvt " to ByteArray(8),
+            "fpgm" to ByteArray(12),
+            "prep" to ByteArray(4),
+            "hdmx" to ByteArray(8), // one-byte widths per size: wrong past 255 px (S25 with display zoom)
+            "LTSH" to ByteArray(4),
+        )
+        val hinted = (tables + hinting)
             .entries.sortedBy { it.key }.associate { it.key to it.value }
         val font = Woff.decode(TestFonts.woff(hinted))
         val plain = Woff.unhinted(font)
