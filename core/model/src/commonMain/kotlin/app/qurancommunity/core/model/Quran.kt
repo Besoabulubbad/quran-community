@@ -75,6 +75,9 @@ sealed interface PageFont {
         val file: String? = null,
         val bytes: ByteArray? = null,
         val style: MushafStyle = MushafStyle.Printed,
+        /** Tajweed only: the same page with the font's dark palette, for dark pages (the default one is for light). */
+        val darkFile: String? = null,
+        val darkBytes: ByteArray? = null,
     ) : PageFont {
         init {
             require(file != null || bytes != null) { "An exact page font needs a file or bytes" }

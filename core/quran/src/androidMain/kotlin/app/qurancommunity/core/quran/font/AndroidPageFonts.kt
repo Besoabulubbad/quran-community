@@ -47,16 +47,14 @@ class AndroidPageFontCache internal constructor(
 
     /** The page's TTF file in [style], or null when that edition's page is not downloaded. */
     @Synchronized
-    fun ttf(page: Int, style: MushafStyle = MushafStyle.Printed): File? {
+    fun ttf(page: Int, style: MushafStyle = MushafStyle.Printed, dark: Boolean = false): File? {
         PageFontStore.requirePage(page)
         val edition = MushafEdition.of(style)
         val colour = style == MushafStyle.Tajweed && drawsColour
-        val prefix = when {
-            edition == MushafEdition.V2 -> ""
-            colour -> "v4c-"
-            else -> "v4-"
-        }
-        val file = File(directory, "${prefix}p$page.ttf")
+        val file = File(directory, "${prefix(edition, colour, dark)}p$page.ttf")
+        // A cached file outlives its edition's pages when that edition is removed (another style was completed): it
+        // is used only while the edition still holds the page, so a page never stays on a stale or partial font.
+        if (file.isFile && !editions.store(edition).has(page)) file.delete()
         if (file.isFile) {
             file.setLastModified(System.currentTimeMillis())
             return file
@@ -66,7 +64,8 @@ class AndroidPageFontCache internal constructor(
         val drop = if (edition == MushafEdition.V4 && !colour) Woff.HINTING + Woff.COLOUR else Woff.HINTING
         directory.mkdirs()
         val partial = File(directory, "${file.name}.partial")
-        partial.writeBytes(Woff.without(font, drop))
+        val palette = if (colour && dark) Woff.DARK_PALETTE else Woff.LIGHT_PALETTE
+        partial.writeBytes(Woff.without(font, drop, palette))
         partial.renameTo(file)
         prune()
         return file
@@ -89,6 +88,14 @@ class AndroidPageFontCache internal constructor(
         partial.writeBytes(Woff.unhinted(font))
         partial.renameTo(file)
         return file
+    }
+
+    /** One cache file per drawing: V2; V4 in one colour; V4 tajweed in colour, light or dark. */
+    private fun prefix(edition: MushafEdition, colour: Boolean, dark: Boolean) = when {
+        edition == MushafEdition.V2 -> ""
+        colour && dark -> "v4cd-"
+        colour -> "v4c-"
+        else -> "v4-"
     }
 
     private fun prune() {

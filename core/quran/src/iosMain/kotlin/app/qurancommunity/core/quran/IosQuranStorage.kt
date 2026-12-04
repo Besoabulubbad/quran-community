@@ -108,8 +108,11 @@ internal actual val quranStorageModule: Module = module {
     single<PageFontProvider> {
         val editions = get<MushafFontEditions>()
         StorePageFontProvider(editions) { page, style ->
-            withContext(Dispatchers.Default) { iosPageFont(editions, page, style) }
-                ?.let { PageFont.Exact(page, bytes = it, style = style) }
+            withContext(Dispatchers.Default) {
+                val light = iosPageFont(editions, page, style) ?: return@withContext null
+                val dark = if (style == MushafStyle.Tajweed) iosPageFont(editions, page, style, dark = true) else null
+                PageFont.Exact(page, bytes = light, style = style, darkBytes = dark)
+            }
         }
     }
 }
@@ -118,11 +121,17 @@ internal actual val quranStorageModule: Module = module {
  * The bytes iOS draws [page] from in [style]: V2's WOFF as stored; V4's TTF without its hinting, and without its colour
  * tables unless tajweed is drawn in colour.
  */
-private fun iosPageFont(editions: MushafFontEditions, page: Int, style: MushafStyle): ByteArray? {
+private fun iosPageFont(
+    editions: MushafFontEditions,
+    page: Int,
+    style: MushafStyle,
+    dark: Boolean = false,
+): ByteArray? {
     val edition = MushafEdition.of(style)
     val store = editions.store(edition)
     if (edition == MushafEdition.V2) return store.read(page)
     val font = store.decoded(page) ?: return null
     val drop = if (style == MushafStyle.Tajweed) Woff.HINTING else Woff.HINTING + Woff.COLOUR
-    return Woff.without(font, drop)
+    val palette = if (style == MushafStyle.Tajweed && dark) Woff.DARK_PALETTE else Woff.LIGHT_PALETTE
+    return Woff.without(font, drop, palette)
 }

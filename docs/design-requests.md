@@ -159,3 +159,4 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
       - «من هنا» is gone.
     - **«المزيد»** opens the details. For one ayah: its doors and «اسأل عنها في المجتمع». For several: their title.
     - **Save** saves every selected ayah, or removes them all when they're all saved.
+42. **Tajweed on dark pages (owner, 2026-12-04).** Tajweed in colour on a dark page uses the font's own dark palette (QPC V4's palette 1: white text, lighter rule colours), not the default palette's black text. Decided, no new token: the colours are the font's.

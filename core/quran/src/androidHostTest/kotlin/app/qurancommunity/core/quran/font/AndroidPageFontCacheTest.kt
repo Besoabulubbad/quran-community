@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -31,6 +32,15 @@ class AndroidPageFontCacheTest {
             ttf.setLastModified(page * 1_000L)
         }
         assertEquals(3, dir.resolve("ttf").listFiles()!!.count { it.name.endsWith(".ttf") })
+    }
+
+    @Test
+    fun a_cached_page_whose_edition_was_removed_is_not_used() = runAppTest {
+        store.save(4, woff)
+        val cache = AndroidPageFontCache(editions, dir.resolve("gone"))
+        assertNotNull(cache.ttf(4))
+        store.deleteAll() // the other style was completed: this edition goes
+        assertNull(cache.ttf(4), "the cached file is not drawn once its page is gone")
     }
 
     @Test
