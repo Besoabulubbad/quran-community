@@ -47,7 +47,8 @@ Design and content decisions made with the designer live in [`design/DECISIONS.m
 | [0028](0028-desktop-app.md) | A desktop app for Windows and Mac, from the shared code, in release 2 | accepted | 2026-12-06 |
 | [0029](0029-giving-and-meals.md) | Giving and meals: after the organization exists, private by design | accepted | 2026-12-06 |
 | [0030](0030-licence-polyform-noncommercial.md) | The code is licensed for non-profit use only: PolyForm Noncommercial 1.0.0 replaces MIT | accepted | 2026-12-06 |
-| [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted | 2026-12-06 |
+| [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted, amended by 0032 | 2026-12-06 |
+| [0032](0032-design-v9-r1.md) | Design v9 for release 1 is adopted: the yellow accent, two hizbs a day, Digital Khatt on cards | accepted | 2026-12-06 |
 
 ## How these were decided
 

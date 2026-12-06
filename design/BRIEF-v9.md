@@ -2,7 +2,7 @@
 
 Design v9 of **البيت** (al-Bayt, "the house"): the whole product, every release, so we can see where we are going. Every screen carries a release tag (R1, R2, R3, R4). We build R1 first.
 
-**Update, 6 December 2026:** the v9 assets package is in `design/v9-assets/`. Its decisions #78–85 (`DECISIONS-v9.md`), confirmed by the owner, are applied in this brief (ADR 0031). Next delivery: the screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens.
+**Delivered:** design v9 for release 1 is in `design/v9/` (ADR 0032): the screens, the design system and the assets. Earlier on 6 December 2026 the v9 assets package arrived. Its decisions #78–85 (`DECISIONS-v9.md`), confirmed by the owner, are applied in this brief (ADR 0031). Next delivery: the screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens.
 
 This brief replaces the structure of v8 (four tabs) and keeps most of its components. The decisions behind it were made by the owner on 6 December 2026 and are final unless this file says otherwise. If the design needs something this brief does not cover, ask us; do not guess.
 
@@ -65,7 +65,7 @@ There is no tab bar. The app opens on **the courtyard (الصحن)**: a real cou
 - **The doors:** three arched doors, المصحف، الذكر، المجتمع, each with one live fact («البقرة ، ص ٢٥», «بث الليلة ٨:٠٠», «جواب جديد»). Moderators get a fourth, «الإشراف», in two rows of two. R3 and R4 add doors in the same pattern (#78).
 - **The mini player** docks at the bottom of every screen while something plays, including a live session.
 
-**The doors are arched,** the shape of the mark (#84), as drawn in `design/v9-assets/store/screenshot-1-1080x1920.png`. At 200% text the page becomes a plain list, so nothing is lost.
+**The doors are arched,** the shape of the mark (#84), as drawn in `design/v9/previews/H1/light-100-412.png`. At 200% text the page becomes a plain list, so nothing is lost.
 
 **Inside every wing, one pattern:** its name, a strip of what is happening in it now, its tools as tiles, and its rooms as a list. Anything is at most three steps from the courtyard (courtyard, wing, tool or room), and back walks out the same way. Notifications, widgets and shortcuts open the right place directly; back then leads to its wing and the courtyard.
 

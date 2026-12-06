@@ -18,8 +18,8 @@ Each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md
 
 | Area | Decision | ADR |
 |---|---|---|
-| Product and scope | «البيت»: a main page of doors, built in four releases with gates; the moon and «إذاعة القرآن» on the main page in R1 | [0026](adr/0026-albayt-courtyard-releases.md), [0031](adr/0031-v9-main-page-radio-moon.md) |
-| Design | v9 brief written and v9 assets delivered (`design/v9-assets/`); v8 binding for kept components until the v9 screens land; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
+| Product and scope | «البيت»: a main page of doors, built in four releases with gates; the moon and «إذاعة القرآن» on the main page in R1 | [0026](adr/0026-albayt-courtyard-releases.md), [0031](adr/0031-v9-main-page-radio-moon.md), [0032](adr/0032-design-v9-r1.md) |
+| Design | v9 for R1 delivered and adopted (`design/v9/`): yellow accent, two hizbs a day, Digital Khatt on cards; v8 tokens drive the theme until the migration; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
 | Quran assets | QUL page fonts, layout and data committed to the repo, credited; exact page fonts downloaded | [0004](adr/0004-quran-assets-in-repo.md), [0013](adr/0013-mushaf-fonts-download.md), [0016](adr/0016-mushaf-fonts-woff.md) |
 | Backend | Firebase on Blaze with Cloud Functions; every call behind our own interfaces so desktop can use Firebase's web API | [0005](adr/0005-firebase-blaze-push-notifications.md), [0028](adr/0028-desktop-app.md) |
 | Community | Review first, roles as data, trust levels without public points; text and verses only; block; no private messages; no age limit | [0006](adr/0006-community-users-and-permissions.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
@@ -51,8 +51,9 @@ Each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md
 
 Everything that works without live rooms. The workstreams can run side by side; screens follow design v9.
 
-1. **Design v9.** The owner sends [design/BRIEF-v9.md](../design/BRIEF-v9.md) to the designer.
-   - *Exit:* the v9 handoff (`tokens.json`, `DESIGN-SYSTEM.md`, `SCREENS.md`, `COPY.md`, `ICONS.md`) is merged into `design/`.
+1. **Design v9 and the theme migration.** v9 for R1 is merged in `design/v9/` (ADR 0032).
+   - The theme and the components move to the v9 tokens: 17 colour roles, the yellow accent, the new type scale and shapes.
+   - *Exit:* the generator reads `design/v9/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes.
 2. **The backend for the community.**
    - Sign-in with Google and Apple.
    - The Firestore schema and security rules, with emulator tests.
@@ -72,7 +73,7 @@ Everything that works without live rooms. The workstreams can run side by side; 
    - The full player with sleep timer; offline surah downloads.
    - *Exit:* Macrobenchmark budgets met (cold start, first open of the Quran, search results within 150 ms, page turn within 100 ms); downloads play offline.
 6. **الذكر.**
-   - تلاوة الأحزاب with its own place and the two reminders by the sun.
+   - تلاوة الأحزاب: two hizbs a day, shown one at a time, with its own place and the two reminders by the sun.
    - البثوث: the TikTok schedule, «ذكّرني», «مباشر الآن».
    - *Exit:* the hizb flow and live reminders pass their Maestro flows.
 7. **المجتمع and الإشراف.**
@@ -80,7 +81,7 @@ Everything that works without live rooms. The workstreams can run side by side; 
    - «اسأل المشرفين», report and block, the house rules, «رأيك».
    - The moderator suite.
    - *Exit:* Maestro flows for asking, review, report and block pass on the emulator.
-8. **Outside the app** (assets in `design/v9-assets/`).
+8. **Outside the app** (assets in `design/v9/`).
    - The تلاوة اليوم, إذاعة القرآن and المصحف widgets (Android and iOS), and the iOS lock-screen circles.
    - App-icon shortcuts, including «شغّل الإذاعة».
    - The notification player for the radio and the recitation.
@@ -137,7 +138,7 @@ Needs the registered organization, a bank account, the lawyer's advice on a dona
 
 | When | Action |
 |---|---|
-| Now | Ask the designer for the next delivery: the R1 screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens |
+| Now | Ask the designer to update T1 (two hizbs a day) and the verse font (Digital Khatt); R2 screens when R1 is under way |
 | Now | Choose the domain; send the permission requests to the King Fahd Complex and Tarteel |
 | R1 | Name the moderators; open the Google Play and Apple developer accounts; keep the signing-key backup |
 | Before R2 | Write the charter; decide the study room's name |
