@@ -175,7 +175,13 @@ private fun ReaderContent(
             onDismiss = { onIntent(MushafIntent.Settings(open = false)) },
             reducedMotion = reducedMotion,
         ) {
-            ReadingSettingsSheet(state.look, format) { onIntent(MushafIntent.Choose(it)) }
+            ReadingSettingsSheet(
+                look = state.look,
+                download = FontDownload(state.fontsProgress, state.mobileData),
+                format = format,
+                onChoose = { onIntent(MushafIntent.Choose(it)) },
+                onNetwork = { onIntent(MushafIntent.AnswerMobileData(allow = it)) },
+            )
         }
         // «المزيد»: the selection's details: one ayah's doors and «اسأل عنها في المجتمع», or a range's title.
         ModalSheet(
@@ -193,7 +199,7 @@ private fun ReaderContent(
         }
         ModalSheet(
             visible = state.askMobileData,
-            onDismiss = { onIntent(MushafIntent.AnswerMobileData(allow = false)) },
+            onDismiss = { onIntent(MushafIntent.PostponeMobileData) },
             reducedMotion = reducedMotion,
         ) {
             MobileDataQuestion(state.look.style, format, onIntent)

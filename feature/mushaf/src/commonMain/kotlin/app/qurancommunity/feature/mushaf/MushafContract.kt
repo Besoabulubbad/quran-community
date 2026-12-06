@@ -2,6 +2,7 @@ package app.qurancommunity.feature.mushaf
 
 import app.qurancommunity.core.domain.AyahAbout
 import app.qurancommunity.core.domain.FontsProgress
+import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafOrder
 import app.qurancommunity.core.domain.PageMargins
 import app.qurancommunity.core.domain.PageTheme
@@ -43,6 +44,8 @@ data class MushafUiState(
     val fonts: Map<Int, PageFont> = emptyMap(),
     val fontsProgress: FontsProgress? = null,
     val askMobileData: Boolean = false,
+    /** The answer on downloading the fonts over mobile data, shown and changed in «إعدادات القراءة». */
+    val mobileData: MobileData = MobileData.NotAsked,
     val surahNames: SurahNameFont? = null,
     val settingsOpen: Boolean = false,
     /** The recitation, the playing surah's name for the mini player, and a page to turn to as it moves on. */
@@ -125,8 +128,14 @@ sealed interface MushafIntent : UiIntent {
     data class Settings(val open: Boolean) : Reading
     data class Choose(val choice: ReadingChoice) : Reading
 
-    /** The one-time question about downloading the Mushaf's fonts on mobile data (ADR 0013). */
+    /**
+     * The question about downloading the Mushaf's fonts on mobile data (ADR 0013) was answered, or the network choice
+     * changed in «إعدادات القراءة».
+     */
     data class AnswerMobileData(val allow: Boolean) : Reading
+
+    /** The question was closed without an answer: nothing is remembered, and it is asked again next time. */
+    data object PostponeMobileData : Reading
 }
 
 sealed interface MushafEffect : UiEffect {
@@ -135,3 +144,6 @@ sealed interface MushafEffect : UiEffect {
     data class Share(val text: String) : MushafEffect
     data class Copy(val text: String) : MushafEffect
 }
+
+/** How far the chosen style's fonts are, and on which networks they download («تنزيل الخط»). */
+internal data class FontDownload(val progress: FontsProgress?, val mobileData: MobileData)

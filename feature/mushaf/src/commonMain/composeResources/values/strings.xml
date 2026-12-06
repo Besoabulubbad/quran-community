@@ -42,9 +42,17 @@
     <!-- The exact page fonts (ADR 0013). Copy per design/COPY.md, pending the designer (design-requests §3). -->
     <string name="reader_fonts_progress">يُنزَّل خط المصحف الدقيق ، %1$s من %2$s</string>
     <string name="reader_fonts_title">نزّل خط المصحف الدقيق</string>
-    <string name="reader_fonts_body">يُعرض كل صفحة بخطها كما في المصحف المطبوع. الحجم نحو %1$s م.ب، يُنزَّل مرة واحدة ويبقى على جهازك.</string>
+    <string name="reader_fonts_body">يُعرض كل صفحة بخطها كما في المصحف المطبوع. الحجم نحو %1$s م.ب، يُنزَّل مرة واحدة ويبقى على جهازك. ويمكنك تغيير ذلك من إعدادات القراءة.</string>
     <string name="reader_fonts_now">نزّل الآن</string>
     <string name="reader_fonts_wifi">على Wi-Fi فقط</string>
+    <!-- «تنزيل الخط» in «إعدادات القراءة» (owner, 2026-12-06; design-requests). -->
+    <string name="reader_fonts_label">تنزيل الخط</string>
+    <string name="reader_fonts_complete">الصفحات كلها على جهازك</string>
+    <string name="reader_fonts_running">يُنزَّل الآن ، %1$s من %2$s صفحة</string>
+    <string name="reader_fonts_waiting">%1$s من %2$s صفحة ، يُكمل حين يعود الاتصال</string>
+    <string name="reader_fonts_waiting_wifi">%1$s من %2$s صفحة ، يُكمل حين تتصل بشبكة Wi-Fi</string>
+    <string name="reader_fonts_wifi_only">Wi-Fi فقط</string>
+    <string name="reader_fonts_any_network">أي شبكة</string>
     <!-- «إعدادات القراءة» (ADR 0023). Copy per design/COPY.md, decided (design-requests §9, 38). -->
     <string name="reader_settings">إعدادات القراءة</string>
     <string name="reader_style">خط المصحف</string>

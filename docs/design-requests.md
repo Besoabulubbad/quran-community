@@ -160,3 +160,12 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **«المزيد»** opens the details. For one ayah: its doors and «اسأل عنها في المجتمع». For several: their title.
     - **Save** saves every selected ayah, or removes them all when they're all saved.
 42. **Tajweed on dark pages (owner, 2026-12-04).** Tajweed in colour on a dark page uses the font's own dark palette (QPC V4's palette 1: white text, lighter rule colours), not the default palette's black text. Decided, no new token: the colours are the font's.
+43. **«تنزيل الخط» in «إعدادات القراءة» (owner, 2026-12-06).** Closing the mobile-data question left no way to download later.
+    - **Status line** under the style:
+      - «الصفحات كلها على جهازك»;
+      - «يُنزَّل الآن ، ٢٠ من ٦٠٤ صفحة»;
+      - «٢٠ من ٦٠٤ صفحة ، يُكمل حين تتصل بشبكة Wi-Fi»;
+      - «… ، يُكمل حين يعود الاتصال».
+    - **Network choice** «Wi-Fi فقط / أي شبكة», changeable at any time. It is hidden once everything is downloaded.
+    - **Closing the question without answering** remembers nothing, and it is asked again next time.
+    - **The question's body** adds «ويمكنك تغيير ذلك من إعدادات القراءة».

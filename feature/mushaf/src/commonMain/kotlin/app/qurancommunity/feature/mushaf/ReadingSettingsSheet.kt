@@ -8,12 +8,20 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.component.SegmentedControl
+import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.PageMargins
 import app.qurancommunity.core.domain.PageTheme
 import app.qurancommunity.core.localization.AppFormatter
 import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.feature.mushaf.resources.Res
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_any_network
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_complete
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_label
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_running
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_waiting
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_waiting_wifi
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_wifi_only
 import app.qurancommunity.feature.mushaf.resources.reader_margins
 import app.qurancommunity.feature.mushaf.resources.reader_margins_narrow
 import app.qurancommunity.feature.mushaf.resources.reader_margins_normal
@@ -34,10 +42,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * «إعدادات القراءة» (ADR 0023): the Mushaf's letters (المطبوع، الأرق، التجويد) with what each is and its download size,
- * the margins, and the page's theme. Every change applies at once; a new style's pages switch as they arrive.
+ * where their download is and on which networks it runs, the margins, and the page's theme. Every change applies at
+ * once; a new style's pages switch as they arrive.
  */
 @Composable
-internal fun ReadingSettingsSheet(look: ReadingLook, format: AppFormatter, onChoose: (ReadingChoice) -> Unit) {
+internal fun ReadingSettingsSheet(
+    look: ReadingLook,
+    download: FontDownload,
+    format: AppFormatter,
+    onChoose: (ReadingChoice) -> Unit,
+    onNetwork: (allowMobileData: Boolean) -> Unit,
+) {
     val colors = AppTheme.colors
     BasicText(
         stringResource(Res.string.reader_settings),
@@ -67,6 +82,7 @@ internal fun ReadingSettingsSheet(look: ReadingLook, format: AppFormatter, onCho
         format.parts(stringResource(note), stringResource(Res.string.reader_style_size, format.digits(megabytes))),
         style = AppTheme.text.bodyS.copy(color = colors.textMuted),
     )
+    Download(download, format, onNetwork)
 
     Label(stringResource(Res.string.reader_margins))
     val margins = PageMargins.entries
@@ -90,6 +106,35 @@ internal fun ReadingSettingsSheet(look: ReadingLook, format: AppFormatter, onCho
         ),
         selected = themes.indexOf(look.theme),
         onSelect = { onChoose(ReadingChoice.Theme(themes[it])) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * «تنزيل الخط»: how many pages are on the device and whether the rest is coming now or waits for Wi-Fi, and the choice
+ * of networks, which can be changed at any time (a dismissed question is never the only way in).
+ */
+@Composable
+private fun Download(download: FontDownload, format: AppFormatter, onNetwork: (Boolean) -> Unit) {
+    val progress = download.progress ?: return
+    Label(stringResource(Res.string.reader_fonts_label))
+    val present = format.digits(progress.present)
+    val total = format.digits(progress.total)
+    val status = when {
+        progress.complete -> stringResource(Res.string.reader_fonts_complete)
+        progress.running -> stringResource(Res.string.reader_fonts_running, present, total)
+        download.mobileData == MobileData.Allowed -> stringResource(Res.string.reader_fonts_waiting, present, total)
+        else -> stringResource(Res.string.reader_fonts_waiting_wifi, present, total)
+    }
+    BasicText(status, style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted))
+    if (progress.complete) return
+    SegmentedControl(
+        options = listOf(
+            stringResource(Res.string.reader_fonts_wifi_only),
+            stringResource(Res.string.reader_fonts_any_network),
+        ),
+        selected = if (download.mobileData == MobileData.Allowed) 1 else 0,
+        onSelect = { onNetwork(it == 1) },
         modifier = Modifier.fillMaxWidth(),
     )
 }

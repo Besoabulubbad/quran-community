@@ -405,6 +405,28 @@ class MushafViewModelTest {
     }
 
     @Test
+    fun closing_the_question_remembers_nothing_and_the_network_can_change_in_the_settings() = runAppTest {
+        val fonts = Fonts()
+        val model = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.PostponeMobileData)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, model.state.value.askMobileData)
+        assertEquals(emptyList(), fonts.answers, "closed, not answered")
+        val next = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, next.state.value.askMobileData, "asked again next time")
+
+        next.onIntent(MushafIntent.AnswerMobileData(allow = true)) // «أي شبكة» in the settings
+        testScheduler.advanceUntilIdle()
+        assertEquals(MobileData.Allowed, next.state.value.mobileData)
+        next.onIntent(MushafIntent.AnswerMobileData(allow = false)) // back to «Wi-Fi فقط»
+        testScheduler.advanceUntilIdle()
+        assertEquals(MobileData.WifiOnly, next.state.value.mobileData)
+        assertEquals(listOf(true, false), fonts.answers)
+    }
+
+    @Test
     fun tapping_a_word_selects_its_ayah_and_the_sheet_saves_and_removes_it() = runAppTest {
         val collections = Collections()
         val model = model(MushafKey(page = 40), Reading(), collections)
