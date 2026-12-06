@@ -2,6 +2,8 @@
 
 Design v9 of **البيت** (al-Bayt, "the house"): the whole product, every release, so we can see where we are going. Every screen carries a release tag (R1, R2, R3, R4). We build R1 first.
 
+**Update, 6 December 2026:** the v9 assets package is in `design/v9-assets/`. Its decisions #78–85 (`DECISIONS-v9.md`), confirmed by the owner, are applied in this brief (ADR 0031). Next delivery: the screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens.
+
 This brief replaces the structure of v8 (four tabs) and keeps most of its components. The decisions behind it were made by the owner on 6 December 2026 and are final unless this file says otherwise. If the design needs something this brief does not cover, ask us; do not guess.
 
 ## 1. The product
@@ -57,13 +59,13 @@ One app for everyone. A role never opens a different app: it adds a wing or a fe
 
 There is no tab bar. The app opens on **the courtyard (الصحن)**: a real courtyard with an open centre and wings (أجنحة) around it, like the courtyard of a great mosque.
 
-- **Top:** search in the Quran, one tap away.
-- **The centre** shows the one thing that matters now, in this order: a session of a حلقة the user follows, while it is live; today's hizb as a ring of dots, while it is unfinished; otherwise where reading stopped. One tap continues it.
-- **The wings** around the centre, each with its name and one live fact («٣ غرف الآن», «جواب جديد», today's pages).
-- **حسابي** in a corner. **الإشراف** appears as a wing only for moderators and admins.
+- **Top:** the name «البيت» with the day, and حسابي (initials) in the corner. There is no search on the main page: search lives in المصحف, the widget and the shortcuts (#79).
+- **The moon** in its own row: tonight's phase and the next notable moment. A tap opens the Moon page (#80, R1).
+- **تلاوة اليوم and إذاعة القرآن** side by side: the day's hizb as a ring of dots with «تابع», and the radio dial with play or stop and its station (#82).
+- **The doors:** three arched doors, المصحف، الذكر، المجتمع, each with one live fact («البقرة ، ص ٢٥», «بث الليلة ٨:٠٠», «جواب جديد»). Moderators get a fourth, «الإشراف», in two rows of two. R3 and R4 add doors in the same pattern (#78).
 - **The mini player** docks at the bottom of every screen while something plays, including a live session.
 
-**Draw the courtyard as a real place:** a plan seen from above in thin lines, the open centre in the middle and the wings as arcades around it. It is not a grid of app icons. At 200% text it becomes a plain list of the same wings, so nothing is lost.
+**The doors are arched,** the shape of the mark (#84), as drawn in `design/v9-assets/store/screenshot-1-1080x1920.png`. At 200% text the page becomes a plain list, so nothing is lost.
 
 **Inside every wing, one pattern:** its name, a strip of what is happening in it now, its tools as tiles, and its rooms as a list. Anything is at most three steps from the courtyard (courtyard, wing, tool or room), and back walks out the same way. Notifications, widgets and shortcuts open the right place directly; back then leads to its wing and the courtyard.
 
@@ -72,13 +74,15 @@ There is no tab bar. The app opens on **the courtyard (الصحن)**: a real cou
 | Wing | Shows in the courtyard | Inside | Release |
 |---|---|---|---|
 | المصحف | Where reading stopped | The Mushaf in three styles, the index, smart and advanced search, ayah and word study, surah overview, related verses, collections, recitation downloads | R1 |
-| الذكر | Today's hizb as a ring of dots; the next TikTok live or «مباشر الآن»; from R2, how many rooms are live | **التلاوات:** the daily hizb with its reminders, and listening to the recitation. **البثوث:** lives on TikTok (schedule, «ذكّرني», «مباشر الآن»). **الغرف** (R2): the حلقات, by language and reciter, each with its page and live sessions; applying for a حلقة | R1, grows in R2 |
+| الذكر | The next TikTok live or «مباشر الآن»; from R2, how many rooms are live | **التلاوات:** the daily hizb with its reminders, and listening to the recitation. **البثوث:** lives on TikTok (schedule, «ذكّرني», «مباشر الآن»). **الغرف** (R2): the حلقات, by language and reciter, each with its page and live sessions; applying for a حلقة | R1, grows in R2 |
 | المجتمع | New answers to my questions | Public questions, «اسأل المشرفين», my questions and messages, the house rules, «رأيك». R4: friends and open rooms | R1, grows in R4 |
 | الإشراف (staff only) | Items waiting | The moderator suite; from R2 applications and charter reports | R1 |
 | العطاء | This month's report in one line | Giving (in the app, or through our website, bank and CliQ), the monthly report, meals by area | R3 |
-| The study room (name to come) | Its name | الضياء, الفرقان, the topics, the moon and «أوقات التسبيح» | R4 |
+| The study room (name to come) | Its name | الضياء, الفرقان, the topics, «أوقات التسبيح» | R4 |
 
-Show the courtyard at each release (R1 with three wings for members, then R2, R3, R4), for a member, a moderator and a signed-out visitor, in light and dark, and as the list at 200% text.
+**On the main page, outside the doors (R1):** the moon row with the Moon page, تلاوة اليوم, and إذاعة القرآن.
+
+Show the main page at each release (R1 with three doors for members, then R2, R3, R4), for a member, a moderator and a signed-out visitor, in light and dark, and as the list at 200% text.
 
 **Role layers:** show each room as a member sees it, then with the host bar or the moderator menu on top.
 
@@ -88,8 +92,8 @@ Show the courtyard at each release (R1 with three wings for members, then R2, R3
 
 Simple enough for someone who rarely uses apps, calm enough for the Quran. The reference is the feel of **Nothing phones**: monochrome, honest, few elements, information shown as small objects. Take the spirit, not the brand: no Nothing fonts, logos or red.
 
-- **Colour:** black, white and a few greys, tuned for both themes. One accent colour, used only for what is happening now (live, playing, today's hizb) and for the main action of a screen. Choose an accent that fits a house of the Quran.
-- **Type:** one Arabic typeface for all words (IBM Plex Sans Arabic today; propose another if it serves better). Numbers in a dot-matrix style with Arabic-Indic digits, for counts, times, page numbers and progress. Do not set Arabic words in dot-matrix.
+- **Colour:** black, white and a few greys, tuned for both themes. One accent colour, used only for what is happening now (live, playing, today's hizb) and for the main action of a screen. The accent is «أخضر البيت»: `#17704E` in light, `#4CC38A` in dark (#83).
+- **Type:** one Arabic typeface for all words (IBM Plex Sans Arabic today; propose another if it serves better). Numbers use the same font with Arabic-Indic digits; no dot-matrix style (#81).
 - **Shapes:** squares and circles, flat, thin outlines, generous space. No shadows, gradients, glass or illustrations.
 - **Information as objects:** the hizb as a ring of dots, live as a pulsing dot, waiting items as a small count. Every wing shows a fact, not only a name.
 - **Motion and touch:** motion only to explain where something went (a wing opening into its space). Light haptics on the main actions. Respect reduced motion.
@@ -159,14 +163,14 @@ Every screen, by place. "From v8" names the v8 screen it grows from; empty means
 
 | Id | Screen | Release | From v8 | Notes |
 |---|---|---|---|---|
-| H1 | The courtyard (الصحن) | R1, grows in R2–R4 | A1 | Search, the centre, the wings, حسابي in a corner. Variants: first day (nothing read yet), signed out, offline, moderator, live now, 200% text as a list |
+| H1 | The main page (الصحن) | R1, grows in R2–R4 | A1 | The name and حسابي, the moon row, تلاوة اليوم and إذاعة القرآن, the arched doors (#78). Variants: first day (nothing read yet), signed out, offline, moderator, live now, 200% text as a list |
 | H2 | First launch | R1 | F1 | At most three steps: what البيت is, choose the Mushaf style, then the courtyard. Permissions asked later, in context |
 | H3 | Announcement in the courtyard | R1 | | One quiet line from the owner, dismissible |
 | W1 | المصحف wing | R1 | | Continue reading, search, the index, study tools, collections, downloads |
 | W2 | الذكر wing | R1, grows in R2 | | التلاوات (today's hizb, listening), البثوث (TikTok schedule); R2 adds الغرف (rooms live now, حلقات by language and reciter, the ones I follow) |
 | W3 | المجتمع wing | R1, grows in R4 | | Latest questions, ask, «اسأل المشرفين», my questions and messages, the rules, «رأيك» |
 | W4 | العطاء wing | R3 | | Giving, the monthly report, meals in my area |
-| W5 | The study room | R4 | | الضياء, الفرقان, topics, the moon |
+| W5 | The study room | R4 | | الضياء, الفرقان, topics, «أوقات التسبيح» |
 
 ### المصحف
 
@@ -184,6 +188,9 @@ Every screen, by place. "From v8" names the v8 screen it grows from; empty means
 | P1 | Mini player | R1 | | Docked on every screen; also carries a live session in R2 |
 | P2 | Full player | R1 | | Play scope, speed, repeat, sleep timer, reciter |
 | P3 | Downloads | R1 | | Download surahs, storage used, remove |
+| RD1 | إذاعة القرآن | R1 | | One station per reciter, the whole Quran on a loop, the same moment for everyone; play or stop, change station; separate from the Mushaf player (#82) |
+| RD2 | Stations | R1 | | The list of stations, one per licensed reciter |
+| MO1 | The Moon page | R1 | A2 | Opens from the moon row on the main page (#80) |
 
 ### الذكر
 
@@ -254,7 +261,7 @@ Every screen, by place. "From v8" names the v8 screen it grows from; empty means
 | S2 | الضياء | R4 | A5, A6 | |
 | S3 | Topics | R4 | A3, A4 | |
 | S4 | الفرقان | R4 | | Content to come |
-| S5 | The moon and «أوقات التسبيح» | R4 | A2 | |
+| S5 | «أوقات التسبيح» | R4 | | Still to be designed |
 | D1 | Desktop windows | R2 | | Courtyard, two-page Mushaf, session with the host console |
 | X1 | Shared states | R1 | | Loading, empty, error, offline, signed out, permission asks, as one consistent set |
 
@@ -265,9 +272,11 @@ Every screen shows all its states: content, loading, empty, error, offline, sign
 | Item | What it does | Release |
 |---|---|---|
 | تلاوة اليوم widget (Android 2×2, iOS small) | The ring of dots; a tap continues the day's hizb | R1 |
+| إذاعة القرآن widget (Android 2×2, iOS small) | The dial: play or stop without opening the app; the station | R1 |
 | المصحف widget (Android 4×2, iOS medium) | Continue reading, search, play and pause | R1 |
-| App icon shortcuts (long press) | «ابحث في القرآن», «تابع القراءة», «تلاوة اليوم» | R1 |
-| Notification player and lock screen | The recitation now; a live session from R2 | R1 |
+| iOS lock screen | Three circles: today's ring, the radio, search | R1 |
+| App icon shortcuts (long press) | «ابحث في القرآن», «تابع القراءة», «تلاوة اليوم», «شغّل الإذاعة» | R1 |
+| Notification player and lock screen | The radio or the recitation, one at a time; a live session from R2 | R1 |
 | Notifications | Channels: reminders, answers to my questions, lives, announcements (off by default); later meals in my area | R1 |
 | App icon and name | البيت, in the new language, light and dark, Android themed icon | R1 |
 | Store assets | Google Play and App Store screenshots, the Play feature graphic, Arabic short and long descriptions with a subtitle such as «البيت: القرآن والتلاوة» | R1 |
@@ -281,7 +290,7 @@ Every screen shows all its states: content, loading, empty, error, offline, sign
 
 **Change:**
 - The four tabs become one courtyard with wings.
-- الذكر becomes a wing holding the daily hizb, the rooms and the lives; the moon and «أوقات التسبيح» move to the study room (R4).
+- الذكر becomes a door holding the daily hizb, the rooms and the lives. The moon moves to the main page (R1), and «أوقات التسبيح» to the study room (R4).
 - Profiles lose public points and grade badges; a quiet trust mark stays.
 - The community becomes text and verses only (initials instead of photos), with block added beside report.
 - The live room becomes voice and the synced Mushaf, with two phases and a stage, inside a حلقة.
