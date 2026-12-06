@@ -131,9 +131,14 @@ class MushafViewModel(
         is MushafIntent.Choose -> choose(intent.choice)
         is MushafIntent.AnswerMobileData -> {
             setState { copy(askMobileData = false) }
-            viewModelScope.launch { mushafFonts.answer(intent.allow) }
+            viewModelScope.launch {
+                mushafFonts.answer(intent.allow)
+                val answer = mushafFonts.mobileData()
+                setState { copy(mobileData = answer) }
+            }
             Unit
         }
+        MushafIntent.PostponeMobileData -> setState { copy(askMobileData = false) }
     }
 
     /** A reading setting changed; a new font style starts its edition's download (on mobile data, after asking). */
@@ -152,7 +157,9 @@ class MushafViewModel(
 
     /** On mobile data, with the question never answered, ask once (ADR 0013); on Wi-Fi the download just runs. */
     private suspend fun askAboutMobileData() {
-        if (network.metered() && mushafFonts.mobileData() == MobileData.NotAsked) {
+        val answer = mushafFonts.mobileData()
+        setState { copy(mobileData = answer) }
+        if (network.metered() && answer == MobileData.NotAsked) {
             setState { copy(askMobileData = true) }
         }
     }
