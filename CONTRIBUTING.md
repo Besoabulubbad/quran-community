@@ -30,4 +30,4 @@ New library, pattern, or a change to an accepted decision: copy `docs/adr/0000-t
 
 ## Licence
 
-By contributing you agree that your code is released under the [MIT licence](LICENSE). Third-party content keeps its own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).
+By contributing you agree that your code is released under the [PolyForm Noncommercial 1.0.0 licence](LICENSE). Third-party content keeps its own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).

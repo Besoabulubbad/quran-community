@@ -1,6 +1,6 @@
 # Third-party content and assets
 
-The MIT licence in [LICENSE](LICENSE) covers this project's source code only. Everything below keeps its own terms and is credited in the app under Settings → «مصادر النص والصوت». Each committed asset also has its source URL, download date and checksum in a `SOURCES.md` next to it.
+The PolyForm Noncommercial 1.0.0 licence in [LICENSE](LICENSE) covers this project's source code only. Everything below keeps its own terms and is credited in the app under Settings → «مصادر النص والصوت». Each committed asset also has its source URL, download date and checksum in a `SOURCES.md` next to it.
 
 | Asset | Source | Terms | Status |
 |---|---|---|---|

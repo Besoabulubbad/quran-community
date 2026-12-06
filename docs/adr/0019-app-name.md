@@ -1,6 +1,6 @@
 # 0019 — The app is called «مجتمع القرآن»
 
-- **Status:** accepted
+- **Status:** superseded by [0026](0026-albayt-courtyard-releases.md)
 - **Date:** 2026-11-28
 - **Deciders:** Mohammad Abu Lubad (owner)
 - **Tags:** identity, brand
