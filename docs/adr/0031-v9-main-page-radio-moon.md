@@ -1,6 +1,6 @@
 # 0031 — Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0032](0032-design-v9-r1.md)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), the designer, Claude
 - **Tags:** design, navigation, audio, astronomy
@@ -8,7 +8,7 @@
 
 ## Context and problem statement
 
-The designer delivered the v9 assets package after the brief ([design/BRIEF-v9.md](../../design/BRIEF-v9.md)). It holds the mark, app icons, splash, widgets, shortcuts, the notification player, notifications, store assets and the colour and type tokens. It also records decisions #78–85 (`design/v9-assets/DECISIONS-v9.md`), several of which change ADR 0026. The owner confirmed them all on 6 December 2026, and added that the moon is on the main page in release 1. The R1 screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens come in the next delivery.
+The designer delivered the v9 assets package after the brief ([design/BRIEF-v9.md](../../design/BRIEF-v9.md)). It holds the mark, app icons, splash, widgets, shortcuts, the notification player, notifications, store assets and the colour and type tokens. It also records decisions #78–85 (`design/v9/DECISIONS-v9.md`), several of which change ADR 0026. The owner confirmed them all on 6 December 2026, and added that the moon is on the main page in release 1. The R1 screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens come in the next delivery.
 
 ## Decision drivers
 
@@ -42,7 +42,7 @@ The full Quran player stays in المصحف. |
 - **Stations:** one per licensed reciter. At first that is علي جابر alone (ADR 0007).
 
 **The assets in the repository:**
-- **Where:** the package is in `design/v9-assets/`. Its board's preview fonts are left out, because their licences are not stated.
+- **Where:** the package is in `design/v9/` (moved there with the R1 delivery, ADR 0032). Its board's preview fonts are left out, because their licences are not stated.
 - **The tokens:** `tokens.json` there is marked "assets only" and lacks roles the app uses (the selection colour, the Mushaf background). The theme keeps generating from `design/tokens.json` (v8) until the complete v9 tokens arrive with the screens.
 
 ### Consequences

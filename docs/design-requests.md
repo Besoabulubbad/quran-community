@@ -169,3 +169,14 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **Network choice** «Wi-Fi فقط / أي شبكة», changeable at any time. It is hidden once everything is downloaded.
     - **Closing the question without answering** remembers nothing, and it is asked again next time.
     - **The question's body** adds «ويمكنك تغيير ذلك من إعدادات القراءة».
+44. **Design v9, release 1 (`design/v9/`, ADR 0032). Decided (owner and Claude, 2026-12-06):**
+    - **Accent:** the yellow «أصفر البيت» (#90, owner).
+    - **Verses outside the Mushaf:** Digital Khatt, not KFGQPC HAFS (owner, ADR 0013).
+    - **تلاوة اليوم: two hizbs a day, no «كم تقرأ» (owner).**
+      - The hizb in progress shows with its ring; when it is finished, the second appears.
+      - When both are done, the screen shows «أتممت تلاوة اليوم».
+      - Designer: please update T1, the widget and the main page's card.
+    - **Matched words in verse cards** use the `searchHighlight` background, never yellow text: v9's rule forbids yellow text on white.
+    - **Built screens follow what is built** (#86): Q3, Q5, P2, P3 and the Mushaf style names.
+    - **«الموضوعات»** in Q4 and Q8 is hidden until the study room (R4).
+    - **Previews in the repository:** three per screen. The board's preview fonts are not committed (their licences are not stated).
