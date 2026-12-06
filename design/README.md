@@ -1,5 +1,7 @@
 # مجتمع القرآن: design handoff v8
 
+> **Next: design v9 of «البيت».** The brief is [BRIEF-v9.md](BRIEF-v9.md) (ADR 0026). It replaces the four tabs below with a courtyard of wings and keeps most v8 components. Until v9 lands, v8 stays binding for the components it keeps.
+
 This package replaces v7, v6 and the v5 package (المفلحون). v8 applies the owner review of 2 December 2026 and restores the moderator suite. v7 is the full system: four tabs (الذكر، المجتمع، القرآن، الإعدادات), a mini player everywhere, the Quran engine with spelling-aware search, daily تلاوة, home-screen widgets, the notification player and notifications. It is built to grow and measured after release.
 
 ## Read in this order

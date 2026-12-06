@@ -1,175 +1,148 @@
 # Plan
 
-How مجتمع القرآن goes from an empty Kotlin Multiplatform skeleton to the first signed APK handed to people. Phases are ordered by dependency. Each has an **exit criterion** that can be seen in the repository (a green workflow, a passing test, a measured number), not a feeling of done.
+How **البيت** grows from what is built today to four releases. Each release opens only when the gate before it is met (ADR 0026), and each workstream has an **exit criterion** that can be seen in the repository (a green check, a passing test, a measured number), not a feeling of done.
 
-The order is deliberate: **foundations → Quran and astronomy engines → design system → offline screens → backend → audio → online screens → release**. Everything that works offline comes first, so it can be used and tested early; the networked parts build on a finished base. Two risky questions are answered by **spikes** before the phases that depend on them.
+Everything that works offline came first and is largely built: the Quran engine, the study engine, the design system, the reader and the player. What remains is the new design (v9), the backend for the community, and then the releases that need a live server, a desktop app and a legal organization.
 
 ## What this product is
 
-An open-source, non-profit, Arabic-only, Quran-only app for the owner's community: a printed-page Mushaf with recitation, curated doors of verses, a journey through food in the Quran, the moon and the Quranic times of tasbih computed for the user's place, and a moderated community. The design in `design/` is binding (ADR 0001); the quality bar in [guides/quality-bar.md](guides/quality-bar.md) applies to every screen.
+A non-profit, source-available, Arabic-first, Quran-only app: a virtual house built around the Quran (البقرة ١٢٥).
+- **Users** read and study the Quran, keep a daily hizb, and ask in a respected, moderated community.
+- **From release 2,** they listen to live recitation in حلقات hosted by communities from anywhere.
+- **Later,** they give and help feed people.
+- **The design:** the landing page is a courtyard with wings (ADR 0026). The brief for design v9 is [design/BRIEF-v9.md](../design/BRIEF-v9.md). Until v9 lands, v8 (`design/`) stays binding for every component it keeps. The quality bar in [guides/quality-bar.md](guides/quality-bar.md) applies to every screen.
 
 ## Decisions this plan rests on
 
-All taken on 2026-11-26, one question at a time; each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md).
+Each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md).
 
 | Area | Decision | ADR |
 |---|---|---|
-| Design | `design/` (v8) binding as the UI; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md), [0022](adr/0022-design-v8.md) |
-| Scope | First APK ships every designed area, including Live, Community, Admin, plus widgets, the notification player, the moderators' inbox, live details (v7), the live room, rich questions, the moderator suite and the القرآن widget (v8) | [0002](adr/0002-first-apk-scope.md), [0018](adr/0018-design-v7.md) |
-| Quran assets | QUL page fonts, layout and data committed to the repo, credited | [0004](adr/0004-quran-assets-in-repo.md) |
-| Backend | Firebase on Blaze, Cloud Functions, push for live, posts, replies, updates, announcements | [0005](adr/0005-firebase-blaze-push-notifications.md) |
-| Community | Review by default, trust granted by moderators, roles as data, points and grades | [0006](adr/0006-community-users-and-permissions.md) |
-| Audio | Quran Foundation API through our backend; علي جابر first | [0007](adr/0007-recitation-audio-quran-foundation.md) |
-| Analytics | Opt-in, purpose-limited Firebase Analytics and Crashlytics; remote settings and zero-result searches with consent; no A/B tests | [0008](adr/0008-analytics-and-crash-reporting.md), [0020](adr/0020-analytics-v7.md) |
-| Identity | Shown as «مجتمع القرآن»; codename `qurancommunity`, application ID `app.qurancommunity`, MIT licence | [0009](adr/0009-app-identity.md), [0019](adr/0019-app-name.md) |
-| Updates | The direct APK updates itself; `play` flavour for later | [0010](adr/0010-self-updating-apk.md) |
-| Architecture | Sojourn's setup, adapted | [0011](adr/0011-architecture-from-sojourn.md) |
+| Product and scope | «البيت»: a courtyard of wings, built in four releases with gates | [0026](adr/0026-albayt-courtyard-releases.md) |
+| Design | v9 brief written; v8 binding for kept components until v9 lands; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
+| Quran assets | QUL page fonts, layout and data committed to the repo, credited; exact page fonts downloaded | [0004](adr/0004-quran-assets-in-repo.md), [0013](adr/0013-mushaf-fonts-download.md), [0016](adr/0016-mushaf-fonts-woff.md) |
+| Backend | Firebase on Blaze with Cloud Functions; every call behind our own interfaces so desktop can use Firebase's web API | [0005](adr/0005-firebase-blaze-push-notifications.md), [0028](adr/0028-desktop-app.md) |
+| Community | Review first, roles as data, trust levels without public points; text and verses only; block; no private messages; no age limit | [0006](adr/0006-community-users-and-permissions.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
+| Live | The house hosts حلقات under a charter; voice only in the app on our own LiveKit server; the page synced as data; TikTok video drawn by our server to each حلقة's account | [0027](adr/0027-halaqat-live-rooms.md) |
+| Audio | Quran Foundation API through our backend; علي جابر with QUL timings; Media3 and AVPlayer | [0007](adr/0007-recitation-audio-quran-foundation.md), [0024](adr/0024-recitation-playback-media3.md), [0025](adr/0025-recitation-timings-from-qul.md) |
+| Analytics | Opt-in, purpose-limited Firebase Analytics and Crashlytics; remote settings; no A/B tests | [0008](adr/0008-analytics-and-crash-reporting.md), [0020](adr/0020-analytics-v7.md) |
+| Identity | Shown as «البيت»; application id set from the chosen domain before the first store upload (`app.qurancommunity` until then) | [0021](adr/0021-rename-to-qurancommunity.md), [0026](adr/0026-albayt-courtyard-releases.md) |
+| Licence | PolyForm Noncommercial 1.0.0: non-profit use only | [0030](adr/0030-licence-polyform-noncommercial.md) |
+| Platforms | R1: Android (direct APK and Google Play), then iPhone; R2: Windows and Mac from the shared code | [0010](adr/0010-self-updating-apk.md), [0026](adr/0026-albayt-courtyard-releases.md), [0028](adr/0028-desktop-app.md) |
+| Giving and meals | After the organization exists; giving outside and inside the app; meals by area, checked by coordinators | [0029](adr/0029-giving-and-meals.md) |
+| Architecture | Sojourn's setup, adapted; Arabic first, ready for English | [0011](adr/0011-architecture-from-sojourn.md), [0014](adr/0014-language-ready.md) |
 | Study engine | Collections, advanced search, word study, related verses, study panel, surah overview | [0012](adr/0012-study-engine.md) |
 
-## Phases
+## Done so far
 
-### Phase 0: repository and documentation
+| Area | State |
+|---|---|
+| Repository, build, quality checks, ADR workflow | Done. The CI checks are paused while the app is built and are restored before R1 ships. The docs website is not set up. |
+| Spike A (the Mushaf) and Spike B (recitation timings) | Done. Spike B: production credentials serve all 114 surahs of علي جابر with word segments. Quran Foundation's ayah timings do not match the audio, so QUL's are used (ADR 0025). The `recitation` function runs on production. |
+| Core foundations: theme, Arabic formatting, navigation, platform adapters, analytics wrapper | Done |
+| The Quran engine and content: the bundled database, quote placement, doors, الضياء, search proven on the whole Quran | Done |
+| The study engine: morphology, word study, related verses, surah overview, collections, advanced search | Done, without screens |
+| Astronomy: the moon, the sun, notable moments, the city list | Done, without screens (parked for R4) |
+| Design-system components of v8 | Done; restyled when v9 lands |
+| Screens | The reader (printed pages, three styles, selection and the ayah bar, listening, reading settings, font downloads), the Quran index and smart search, the v8 الذكر tab |
+| Audio | Streaming, following the ayah, playing a selection, speed, repeat, background controls |
 
-- `git init` (done), `.gitignore`, the MIT `LICENSE` (done), `THIRD_PARTY.md`.
-- **Public GitHub repository `qurancommunity`** on the owner's account; branch protection on `main` (PR only, required checks, linear history).
-- `README.md`, `CLAUDE.md` (the agent contract), `CONTRIBUTING.md`, PR template with the quality-bar checklist, issue templates, `CODEOWNERS`, `.editorconfig`, `.mcp.json` (Context7, GitHub).
-- Docs: architecture overview, modules, tech stack with versions verified on the day, guides (local setup, adding a feature, testing, release), the ADRs, specs, research, the tracking plan.
-- `mkdocs.yml` and `docs.yml` publishing the site to GitHub Pages; `claude-review.yml` reviewing every PR against `CLAUDE.md`, the ADRs and the quality bar.
+## Release 1: the opening
 
-**Exit:** the repository is public, the docs site is live from `main`, and the first PR received an automated review.
+Everything that works without live rooms. The workstreams can run side by side; screens follow design v9.
 
-### Phase 1: build system and quality gates
+1. **Design v9.** The owner sends [design/BRIEF-v9.md](../design/BRIEF-v9.md) to the designer.
+   - *Exit:* the v9 handoff (`tokens.json`, `DESIGN-SYSTEM.md`, `SCREENS.md`, `COPY.md`, `ICONS.md`) is merged into `design/`.
+2. **The backend for the community.**
+   - Sign-in with Google and Apple.
+   - The Firestore schema and security rules, with emulator tests.
+   - Cloud Functions: review and automatic trust, reports, one-tap moderation with the audit log, announcements, account deletion, and pushes for answers and TikTok lives.
+   - The owner-bootstrap script.
+   - All of it behind interfaces in `core:firebase` (ADR 0028).
+   - *Exit:* rules and function tests pass locally; a member cannot publish unreviewed, edit others' content or set roles (tests).
+3. **The courtyard shell.** One history with the courtyard at its root; the wings; the global mini player.
+   - *Exit:* a navigation test reaches every R1 destination in at most three steps.
+4. **المصحف.**
+   - Full-screen reading.
+   - Search simple by default, advanced options under it, faster (the whole-Quran proofs run with 0 problems).
+   - The first-open speed fix.
+   - Ayah and word study, surah overview and related-verse screens; collections.
+   - The full player with sleep timer; offline surah downloads.
+   - *Exit:* Macrobenchmark budgets met (cold start, first open of the Quran, search results within 150 ms, page turn within 100 ms); downloads play offline.
+5. **الذكر.**
+   - تلاوة الأحزاب with its own place and the two reminders by the sun.
+   - البثوث: the TikTok schedule, «ذكّرني», «مباشر الآن».
+   - *Exit:* the hizb flow and live reminders pass their Maestro flows.
+6. **المجتمع and الإشراف.**
+   - Questions with full threads, «مفيد» and best answer.
+   - «اسأل المشرفين», report and block, the house rules, «رأيك».
+   - The moderator suite.
+   - *Exit:* Maestro flows for asking, review, report and block pass on the emulator.
+7. **Outside the app.**
+   - The تلاوة اليوم and المصحف widgets (Android and iOS).
+   - App-icon shortcuts.
+   - The notification player.
+   - *Exit:* widgets update after reading; shortcuts open the right place.
+8. **Analytics and privacy.** The consent screen; tracking plan v3 for the courtyard, reviewed by the analytics agent; Crashlytics.
+   - *Exit:* the analytics wrapper drops anything outside the plan (tests).
+9. **Identity and release.**
+   - The domain, then the application id.
+   - The privacy policy and «مصادر النص والصوت» (with the licence).
+   - Store accounts and listings; Google Play testing (12 testers for 14 days on a personal account); TestFlight.
+   - The signed release pipeline.
+   - CI checks restored.
+   - *Exit:* the R1 checklist below is complete.
 
-- `build-logic` convention plugins (`qurancommunity.kmp.library`, `.kmp.feature`, `.compose`, `.android.application` with `direct` and `play` flavours, `.koin`, `.sqldelight`, `.screenshot`, `.detekt`, `.dokka`, `.tokens`).
-- Version catalog verified against official sources; Gradle and AGP brought to the newest pair inside Kotlin's documented window.
-- detekt with Compose rules and the custom rule set adapted to this design's tokens; Konsist module and naming rules; dependency analysis; Renovate.
-- Empty skeletons for every module in ADR 0011, each with a README.
-- `pr.yml` (detekt, Konsist, unit tests, screenshots, dependency health, assemble) and `main.yml` (adds the iOS build).
+## Release 2: the حلقات and desktop
 
-**Exit:** `./gradlew check` is green in CI; a deliberate rule violation on a branch fails the PR; iOS compiles on the macOS runner.
+1. **The desktop live-client spike:** LiveKit's web client in a browser view, or its Rust client.
+   - *Exit:* a written result in `docs/research/`.
+2. **Our LiveKit server** with LiveKit Cloud as the backup, and the runbook `docs/ops/live-server.md`.
+   - *Exit:* a test session with 50 simulated listeners stays under the planned load.
+3. **The charter,** written by the owner. Applications, حلقات, scoped roles, weekly TikTok hours (backend and rules tests).
+4. **`core:realtime`:** join, speak, raise a hand, page sync, the two phases. A session plays in the background through the existing player.
+5. **The screens:** الغرف, a session for listener, speaker, host and moderator, a حلقة's page, applying, «حلقتي», and the moderators' applications.
+6. **The TikTok frame,** drawn by our server and sent to each حلقة's own account.
+7. **The desktop app** (`app:desktop`) for Windows and Mac: the courtyard, the two-page Mushaf, the host console.
+   - *Exit:* signed builds in the Microsoft Store and for Mac.
+8. **The English interface.**
 
-### Spike A: the Mushaf (in parallel with Phase 1)
+## Release 3: giving and meals
 
-Render pages 1, 2, 50, 300 and 604 from the committed QPC V2 fonts and QUL layout in Compose: justified and centred lines, surah headers, the basmala, ayah markers, tap to select a word and an ayah, the dark theme. Measure the time to draw a page and the APK size with all 604 fonts.
+Needs the registered organization, a bank account, the lawyer's advice on a donation permit, and coordinators for one area.
 
-**Exit:** a written result in `docs/research/` with the numbers. If a budget in the quality bar is missed, the approach is revised before Phase 3.
+1. **العطاء:** the website link, bank and CliQ details, the monthly report; giving inside the app after Apple's and Google's approvals.
+2. **الإطعام:** requests by area, coordinators, volunteers, the match, delivery and deletion.
+   - *Exit:* security-rule tests prove a request's place is visible only to its requester, the coordinator and the matched volunteer.
 
-### Spike B: recitation timings (needs the owner's Quran Foundation credentials)
+## Release 4: the study room and friends
 
-Through a temporary local call (the secret stays on the owner's machine), fetch علي جابر's chapter files and `segments` for surahs 1 and 2 in pre-live. Compare with QUL 404's timings and the files' durations.
+1. **The study room** (name to come): الضياء, الفرقان, the topics, the moon and «أوقات التسبيح».
+2. **Friends and open rooms:** public and moderated. There are no private messages.
 
-**Exit:** a written result: Quran Foundation segments usable, or the ADR 0007 fallback applies.
-
-**Result (2026-12-04, run by the owner):**
-- **Production credentials** (scope `content.audio.read`; `content` is refused) serve all 114 surahs of علي جابر.
-- **Word segments for every ayah** (الفاتحة 7/7, البقرة 286/286, checked again through the deployed function on 1, 36 and 114). So the playing word can be marked.
-- **Prelive** holds only surahs 1 and 2, with different ayah timings and no word segments. Production's timings are the ones used.
-- **The proxy** is deployed as `recitation` on `quran-community-380a5` (us-central1), on production.
-
-### Phase 2: core foundations
-
-- `core:model`, `core:common` (dispatchers, clock, results, logging).
-- `core:localization`: Arabic only; Arabic-Indic digits, plurals, bidi isolation, the reference formatter («سورة البقرة ١٧٢», ranges «١٤٣–١٤٤», «،» separators).
-- Token generator → `core:designsystem` theme: night and paper grounds, light and dark, the text roles, fonts (IBM Plex Sans Arabic, KFGQPC HAFS Uthmanic Script, the surah-name font), Lucide icons as vectors, a token contrast test.
-- `core:ui` (`ScreenState`, the ViewModel base, the scaffold that owns insets), `core:navigation` (Navigation 3 keys and serializers), `core:platform` (location, haptics, share, local notifications, reduced motion, opening other apps), `core:testing`.
-- `core:analytics`: the allow-listed wrapper and consent gate (ADR 0008), with its tests.
-
-**Exit:** the theme renders every token in both themes and both grounds in screenshot tests; contrast passes; formatting tests pass; the analytics wrapper drops anything outside the plan.
-
-### Phase 3: the Quran and content engine
-
-- `core:quran`: Tanzil `quran-simple.txt` (unmodified), the King Fahd Complex Hafs text, QPC V2 fonts, QUL layout and words, each with source, date and checksum in `SOURCES.md` (ADR 0004).
-- Read-time normalisation (basmala, ۞, pause marks); the letter-skeleton matcher that places every quote and highlight in the shipped text by its word range; the offline search index.
-- Content loaded from `design/data`: doors, slider, hizbs, الضياء.
-- **Build-time tests:** every verse key exists; every `quote`, `highlight` and `words` range is placed exactly; a failure fails the build.
-- **Station 6:** recount palm and grapes from the text with a written definition; publish `docs/content/station-6-counts.md`; set the verified numbers. Done 2026-11-27: the delivered numbers (20, 11, 6, 3, 1) are verified and checked on every build.
-
-**Exit:** all 115 door quotes, 14 slider quotes and every الضياء highlight are placed in the shipped text by test; the station 6 document exists.
-
-### Phase 3b: the study engine (ADR 0012)
-
-- Surah metadata (Tanzil `quran-data`) and QUL morphology (roots, lemmas, stems) committed with `SOURCES.md`, aligned to the layout's words by test.
-- Build-time indexes in the bundled database: roots, lemmas, normalised words, phrases (for related verses).
-- `core:quran` query API for advanced search (and/or/not, scope, grouping, counts), word study, related verses, surah overview.
-- Collections in `core:data` (device + sync), replacing the flat Saved list.
-
-**Exit:** reference counts for chosen roots match; every layout word has morphology or a documented exception; whole-Quran queries within 300 ms.
-
-### Phase 4: astronomy
-
-- `core:astronomy`: the engine (Astronomy Engine or a common-code port, decided by checking its multiplatform support), moon phase, lit fraction, distance, rise and set with azimuths and altitude, sun times and twilight, the lunar-night rule (ADR via `design/DECISIONS.md` #6), the notable moments (crescent night, eclipses visible from the place, closest and farthest full moon, planet meetings, winter and harvest full moons), and the «أوقات التسبيح» windows.
-- The offline GeoNames city list with Arabic names (credited).
-- Tests against published reference values for several cities, seasons and latitudes.
-
-**Exit:** reference tests pass within stated tolerances (e.g. rise and set within 1 minute).
-
-### Phase 5: design-system components
-
-Rebuilt on **design v8** (ADR 0018, ADR 0022): the token generator moves from `design/archive/v5/tokens.json` to v7's `design/tokens.json`, then every component in `design/DESIGN-SYSTEM.md` §6 and §10 (TabBar, MiniPlayer with play scope and sleep timer, AyahSheet, VerseCard, SearchField with the SmartLine and the manual sheet (SEARCH-ENGINE.md), ReaderTopBar, SurahBand, PageBar, TilawaCard, WeekStrip, MoonRow, SectionTiles, LiveNowCard, LiveRoom, LiveComment, CommentComposer, VerseChip, VersePicker, QuestionCard, Thread (full threads), AnswerCard, the rich Compose, GradeBadge, ModeratorInbox, the moderator components (AdminRow, QueueCard, ReasonSheet, FormField, Stepper, DayPicker) and the one-tap moderation menu, the الضياء blocks, Admin form parts, banners, prompts, widget layouts), each with KDoc, previews and the screenshot matrix (light/dark × 100%/130%/200% × two widths).
-
-**Exit:** every component's screenshots approved; Konsist confirms no Material outside `core:designsystem`.
-
-### Phase 6: offline screens
-
-The v8 structure (ADR 0018, ADR 0022): four tabs, each with its own back stack, and the mini player everywhere. In this order, each a PR that meets the quality bar: the tab shell and mini player; الذكر (تلاوة card with its own memory and the sun-based reminders, the week, the moon row, تذكرة, section tiles); the Moon page; القرآن (the search engine of SEARCH-ENGINE.md, smart and manual, live while typing; the index); the Reader (surah band, printed pages, pinch to zoom, full screen, whole-ayah selection and the AyahSheet); ادرس and its «موضوعات», «كل الآيات», الحكمة; الضياء (hub and 11 stations); الإعدادات (local parts, مجموعاتي and a collection without sign-in, وقتي مع القرآن); first launch (F1). «أوقات التسبيح» lands when designed. Word study and ayah study wait for their entry points.
-
-**Exit:** all offline screens merged; the app is usable without any network.
-
-### Phase 7: Firebase backend
-
-- The owner creates the Firebase project `quran-community` on Blaze with a budget alert; Google sign-in; the API key restricted to the package and signing fingerprint.
-- Firestore schema and **security rules** with emulator tests (users, posts, threads with full replies, «مفيد», reviews, reports, points log, roles, trust grants, saved, lives and schedules, live comments, moderator messages, videos, feedback, audit log, `app/latest`). Nothing is written without sign-in (ADR 0022).
-- Cloud Functions (TypeScript, tested in the emulator): permission claims, points and grades (accepted post, best answer, «مفيد»), automatic trust at «مشارك فاعل» (ADR 0022), one-tap moderation actions with the audit log, live comments (slow mode, mute, hide on reports, deletion of texts when a live ends), zero-result search words (ADR 0020), review-queue and report pushes, post and reply pushes, scheduled live pushes, announcements with rate limits, account deletion, update push.
-- The owner-bootstrap script (sets the owner role once).
-
-**Exit:** rules and functions tests pass in CI; a deploy from CI succeeds; a member cannot publish, edit others' content, set points or set roles (tests).
-
-### Phase 8: audio
-
-- The Quran Foundation secret goes into Firebase Secret Manager (the owner runs one command); the proxy function (allow-list, token cache, rate limits) and Content Sync.
-- `core:audio`: the player, ayah and word timing, «استمع للآية», «استمع من هنا», hizb playback, speed, repeat an ayah or a range, background playback with media controls, surah downloads into private storage, credits.
-
-**Exit:** a surah streams and plays offline after download with the playing-word highlight (or the ayah-only fallback from Spike B); the secret never appears in the APK (CI check).
-
-### Phase 9: online screens
-
-Live (TikTok schedules, reminders) and videos (YouTube in-app), Community (compose, verse picker, threads, states, like, save, report, best answer), profiles and grades, Admin (review, reports, users and trust, roles, lives and videos, announcements, feedback), synced Saved, notification settings and the permission pre-prompt, «رأيك».
-
-**Exit:** all online screens merged; Maestro flows for posting, review, report and live reminder pass on CI emulators.
-
-### Phase 10: analytics, self-update and release
-
-- Analytics consent and events per the tracking plan, reviewed by the analytics-analyst agent; Crashlytics.
-- The self-update flow (ADR 0010) and `app/latest`; the required-update screen.
-- `release.yml`: signed `direct` APK attached to a GitHub Release, `app/latest` written, update push; release-please; the signing key in GitHub secrets plus the owner's offline backup.
-- Macrobenchmark and baseline profiles against the quality-bar budgets; TalkBack pass; 130% font sweep.
-
-**Exit:** `v1.0.0` is built and published by the pipeline alone, and the release checklist below is complete.
-
-## Release checklist for the first handout
+## Release checklist for R1
 
 - [ ] Moderators named and given their roles; the owner account bootstrapped.
-- [ ] Permission requests sent to the King Fahd Complex and Tarteel (ADR 0004).
-- [ ] Quran Foundation production access approved.
-- [ ] Station 6 counts verified from the text.
-- [ ] Budget alert set; Firestore rules deployed from `main`.
-- [ ] Credits screen lists every source and licence; privacy policy published.
+- [ ] Permission requests sent to the King Fahd Complex and Tarteel (QUL) (ADR 0004).
+- [ ] Budget alerts set on Firebase; Firestore rules deployed from `main`.
+- [ ] «مصادر النص والصوت» lists every source and licence; privacy policy published.
 - [ ] Signing key backed up offline by the owner.
 - [ ] Every screen meets the quality bar.
+- [ ] CI checks and branch protection restored.
 
 ## Owner actions
 
 | When | Action |
 |---|---|
-| Now | Send the designer `docs/design-requests.md` and `docs/specs/screens.md` |
-| Phase 0 | Approve creating the public GitHub repository |
-| Spike B | Run one local command with the Quran Foundation credentials (the secret never leaves the owner's machine) |
-| Phase 7 | Create the Firebase project on Blaze (card on file) and set the budget alert |
-| Phase 10 | Name the moderators; keep the signing-key backup |
+| Now | Send [design/BRIEF-v9.md](../design/BRIEF-v9.md) to the designer |
+| Now | Choose the domain; send the permission requests to the King Fahd Complex and Tarteel |
+| R1 | Name the moderators; open the Google Play and Apple developer accounts; keep the signing-key backup |
+| Before R2 | Write the charter; decide the study room's name |
+| Before R3 | Register the organization in Jordan (a lawyer advises on the form and on a donation permit); open its bank account; find coordinators for a pilot area |
 
-## Out of scope for the first APK
+## Out of scope for now
 
-iOS distribution, الفرقان, «من نحن وكيف نفهم ديننا», «لماذا تقرأ القرآن», محمد أيوب's recitation, «استمع للكلمة» (unless a licensed source is found), the hidden doors, sharing as an image. Planned for an update after the first APK: a «قراءة متصلة» (flowing text) reading mode with adjustable text size, drawn with Digital Khatt (owner, 2026-11-27).
+الفرقان's content, «من نحن وكيف نفهم ديننا», «لماذا تقرأ القرآن», محمد أيوب's recitation, «استمع للكلمة» (unless a licensed source is found), the hidden doors, sharing as an image, recordings of sessions, the in-app YouTube videos. Planned after R1: a «قراءة متصلة» (flowing text) reading mode with adjustable text size, drawn with Digital Khatt (owner, 2026-11-27).
 
 ## How to change this plan
 

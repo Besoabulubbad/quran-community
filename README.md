@@ -29,4 +29,4 @@ An open-source, non-profit Quran app for daily reading, listening and reflection
 
 ## Licence
 
-Code: [MIT](LICENSE). The Quran text, fonts, page layout, audio and other assets keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md).
+Code: [PolyForm Noncommercial 1.0.0](LICENSE), for non-profit use only (ADR 0030). The Quran text, fonts, page layout, audio and other assets keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md).
